@@ -1,0 +1,8 @@
+using BookingConcierge.Domain;
+
+namespace BookingConcierge.Application;
+
+public interface IBookingAgent
+{
+    Task<string> Reply(Company company, Conversation conversation, string message, CancellationToken cancellationToken);
+}
