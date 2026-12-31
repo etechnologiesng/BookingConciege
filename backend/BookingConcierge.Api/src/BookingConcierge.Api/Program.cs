@@ -17,8 +17,20 @@ using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseSerilog((context, logger) => logger
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .Enrich.WithProperty("Application", "booking-concierge-api")
+    .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
+    .WriteTo.Console()
+    .WriteTo.Seq(
+        context.Configuration["Seq:ServerUrl"] ?? "http://localhost:5341",
+        apiKey: context.Configuration["Seq:ApiKey"]));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var databasePath = builder.Configuration["Demo:DatabasePath"]
@@ -96,6 +108,7 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 var app = builder.Build();
+app.UseSerilogRequestLogging();
 using (var scope = app.Services.CreateScope())
     DatabaseInitializer.Initialize(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 app.UseExceptionHandler();

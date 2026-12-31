@@ -6,10 +6,24 @@ services:
       ASPNETCORE_HTTP_PORTS: 8080
       Demo__DatabasePath: /data/demo.db
       OpenAI__ApiKey: ${OPENAI_API_KEY:-}
+      Seq__ServerUrl: http://seq:5341
+    depends_on:
+      - seq
     volumes:
       - booking-data:/data
     expose:
       - "8080"
+
+  seq:
+    image: datalust/seq:2026.2
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: ${SEQ_ACCEPT_EULA:-N}
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD:?Set SEQ_ADMIN_PASSWORD in .env}
+    volumes:
+      - seq-data:/data
+    ports:
+      - "${SEQ_UI_BIND_ADDRESS:-127.0.0.1}:${SEQ_UI_PORT:-5341}:80"
 
   web:
     image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/booking-concierge-web:${IMAGE_TAG:-latest}
@@ -21,3 +35,4 @@ services:
 
 volumes:
   booking-data:
+  seq-data:

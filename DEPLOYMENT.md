@@ -25,6 +25,8 @@ docker compose pull
 docker compose up -d
 ```
 
-The web container listens on port 3000 and proxies `/api` requests to the API container over the Compose network. The API is not published on a host port. SQLite data is stored in the persistent `booking-data` Docker volume.
+The web container listens on port 3000 and proxies `/api` requests to the API container over the Compose network. The API is not published on a host port. SQLite data and Seq data persist in the `booking-data` and `seq-data` Docker volumes. Seq's UI binds to localhost on port 5341 by default; use an SSH tunnel or a private reverse proxy to access it remotely, and keep it off the public internet.
+
+Before starting Seq, review its [Docker deployment terms and configuration](https://datalust.co/docs/docker-deployment-overview). Set `SEQ_ACCEPT_EULA=Y` in `.env` only after accepting the Seq EULA, and replace `SEQ_ADMIN_PASSWORD` before the first start. The first-run password setting is only applied when Seq initializes an empty data volume.
 
 The workflow publishes images; it does not connect to EC2 or restart containers. Run the Compose commands after publishing a new image, updating `IMAGE_TAG` to that commit SHA.
