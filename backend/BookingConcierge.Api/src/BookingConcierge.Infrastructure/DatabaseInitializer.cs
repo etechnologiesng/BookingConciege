@@ -12,6 +12,7 @@ public static class DatabaseInitializer
         db.Database.EnsureCreated();
 
         EnsureCompanyContentColumns(db);
+        EnsureConversationAccessColumn(db);
 
         var seededCompanies = DemoCompanySeedData.Create();
         var existingCompanies = db.Companies.ToArray();
@@ -32,6 +33,31 @@ public static class DatabaseInitializer
             db.Entry(existing).CurrentValues.SetValues(seed with { Id = existing.Id, Services = services });
         }
         db.SaveChanges();
+    }
+
+    private static void EnsureConversationAccessColumn(AppDbContext db)
+    {
+        var connection = db.Database.GetDbConnection();
+        var wasOpen = connection.State == System.Data.ConnectionState.Open;
+        if (!wasOpen) db.Database.OpenConnection();
+        try
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA table_info('Conversations')";
+            using var reader = command.ExecuteReader();
+            var hasOwnerTokenHash = false;
+            while (reader.Read())
+                if (string.Equals(reader.GetString(1), "OwnerTokenHash", StringComparison.OrdinalIgnoreCase))
+                    hasOwnerTokenHash = true;
+            reader.Close();
+
+            if (!hasOwnerTokenHash)
+                db.Database.ExecuteSqlRaw("ALTER TABLE Conversations ADD COLUMN OwnerTokenHash TEXT NOT NULL DEFAULT ''");
+        }
+        finally
+        {
+            if (!wasOpen) db.Database.CloseConnection();
+        }
     }
 
     private static void EnsureCompanyContentColumns(AppDbContext db)

@@ -1,5 +1,46 @@
 # EC2 deployment
 
+## Local demo
+
+The frontend is a Next.js app using Tailwind CSS, TanStack Query, and Axios. The
+homepage is the selected service company's website, using its name, tagline,
+description, catalog, hours, and policies from the backend. The demo toolbar
+switches the whole website between companies. A bottom-right concierge widget
+opens automatically on each visit and can be minimized and reopened. Each company
+has a separate saved conversation, price list, and schedule; the widget includes
+an estimate and confirmation view.
+
+The route entry in `frontend/src/app/page.tsx` is a Server Component. Its
+interactive composition and website sections live in
+`frontend/src/components/company-website`, while the floating chat and booking
+details live in `frontend/src/components/concierge`. The
+`frontend/src/hooks/use-booking-concierge.ts` hook owns TanStack Query requests,
+mutations, company selection, and saved conversation state. Axios and shared API
+types remain in `frontend/src/lib/api.ts`.
+
+Styling is Tailwind-first: shared utility class strings live in
+`frontend/src/components/ui/classes.ts`. Complex artwork, navigation
+pseudo-elements, widget sizing, and message bubble styles use colocated CSS
+Modules. `frontend/src/app/globals.css` contains only the Tailwind theme, shared
+animation definitions, and global accessibility/base styles.
+
+From `backend/BookingConcierge.Api/src/BookingConcierge.Api`, run:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --no-launch-profile --urls http://127.0.0.1:5055
+```
+
+From `frontend`, run `npm ci` and then `npm run dev`. Open
+<http://127.0.0.1:3000>. The frontend proxies `/api` to
+<http://127.0.0.1:5055> by default; set `API_BASE_URL` to use a different backend.
+Configure `OpenAI:ApiKey` with .NET user-secrets in the API project and restart it
+to enable AI replies. Without a key, company information remains available and
+the chat displays connection guidance rather than simulated responses.
+
+Use `npm run typecheck` and `npm run build` from `frontend` to validate changes.
+All bookings are demo-only and require the confirmation button.
+
 ## Publish images from GitHub Actions
 
 The `main` branch workflow runs backend tests and builds both apps. After those jobs pass, it publishes these images to ECR:

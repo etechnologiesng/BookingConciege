@@ -21,7 +21,11 @@ public sealed class EfBookingStore(AppDbContext db) : IBookingStore
 
     public void Save(Conversation conversation)
     {
-        db.Conversations.Update(conversation);
+        if (db.Conversations.Any(existing =>
+            existing.CompanyId == conversation.CompanyId && existing.Id == conversation.Id))
+            db.Conversations.Update(conversation);
+        else
+            db.Conversations.Add(conversation);
         db.SaveChanges();
     }
 

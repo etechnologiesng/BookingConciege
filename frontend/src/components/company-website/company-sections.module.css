@@ -1,0 +1,43 @@
+.navLink::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; }
+.heroArt { position: relative; height: 550px; isolation: isolate; }
+.heroArt::before { content: ""; position: absolute; inset: 22px 0 10px; z-index: -2; border-radius: 48% 48% 44% 44%; background: #efece1; transform: rotate(-8deg); }
+.heroArt::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .035; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.8' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); mix-blend-mode: multiply; }
+.orbit { position: absolute; z-index: -1; border: 1px solid #c1c5b5; border-radius: 50%; }
+.orbitOne { width: 95%; height: 85%; top: 30px; left: 2.5%; }
+.orbitTwo { width: 75%; height: 80%; top: 0; left: 12.5%; transform: rotate(12deg); }
+.sparkle { position: absolute; right: 5px; top: 28px; color: var(--color-coral); transform: rotate(15deg); }
+.artLabel { position: absolute; bottom: 0; left: 80px; font-size: 8px; letter-spacing: .25em; color: var(--color-muted); }
+.illustration { position: absolute; inset: 65px 24px 70px 45px; border-radius: 24px; padding: 29px; background: var(--color-forest); color: white; box-shadow: 0 20px 60px #243e3520; transform: rotate(-5deg); }
+.illustrationPath { display: grid; gap: 15px; font-size: 12px; }
+.illustrationPath div > span { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid #ffffff35; border-radius: 50%; font-size: 9px; color: #ffffffb0; }
+.artNote { position: absolute; z-index: 2; display: flex; align-items: center; gap: 12px; border: 1px solid #deded3; border-radius: 16px; padding: 15px 20px; background: #ffffffed; box-shadow: 0 10px 35px #243e3510; }
+.noteTop { top: 34px; left: -12px; transform: rotate(-2deg); }
+.noteBottom { bottom: 31px; right: -10px; transform: rotate(3deg); }
+.informationDetails summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; font-size: 13px; font-weight: 600; }
+.informationDetails summary::-webkit-details-marker { display: none; }
+.informationDetails[open] summary svg { transform: rotate(45deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .navLink::after { transition: transform .25s ease; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .navLink:hover::after { transform: scaleX(1); }
+}
+@media (max-width: 1023px) {
+  .heroArt { width: min(510px, 100%); margin: 0 auto; }
+}
+@media (max-width: 639px) {
+  .heroArt { height: 480px; overflow: clip; }
+  .orbitOne { width: 100%; height: 370px; left: 0; }
+  .orbitTwo { width: 75%; height: 350px; left: 12.5%; transform: rotate(12deg); }
+  .heroArt::before { inset-inline: 0; }
+  .illustration { inset: 70px 12px 65px 12px; padding: 23px; transform: rotate(-3deg); }
+  .illustration > div:nth-child(2) { font-size: 32px; margin-block: 24px; }
+  .illustrationPath { gap: 11px; }
+  .illustration > p { margin-top: 20px; padding-top: 14px; }
+  .artNote { padding: 12px; gap: 10px; }
+  .noteTop { left: 0; top: 25px; }
+  .noteBottom { right: 0; bottom: 12px; }
+  .artLabel { display: none; }
+  .sparkle { right: 0; top: 5px; width: 28px; }
+}

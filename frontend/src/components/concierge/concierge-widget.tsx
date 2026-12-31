@@ -1,0 +1,77 @@
+import { useEffect, useRef } from "react";
+import { ArrowRight, Bot, CalendarDays, CircleHelp, LoaderCircle, MessageSquare, Plus, ReceiptText, Send, ShieldCheck, Sparkles, X } from "lucide-react";
+import { type BookingConciergeState } from "../../hooks/use-booking-concierge";
+import { money } from "../../lib/api";
+import { BookingDetails } from "./booking-details";
+import styles from "./concierge-widget.module.css";
+
+const viewButton = "rounded-lg px-[9px] py-[7px] text-[11px]";
+const widgetNotice = "flex max-h-[125px] shrink-0 items-center gap-2 overflow-y-auto border-b px-4 py-2.5 text-[10px] leading-[1.6]";
+const noticeButton = "ml-auto rounded-md border border-current px-[7px] py-[3px] text-[10px] font-medium";
+
+export function ConciergeWidget({ concierge }: { concierge: BookingConciergeState }) {
+  const {
+    company, companyId, current, aiReady, healthReady, loading, busy, disabled, error,
+    draft, setDraft, chatOpen, setChatOpen, chatTab, setChatTab, send, confirm, newChat, retry, openChat,
+  } = concierge;
+  const messages = useRef<HTMLDivElement>(null);
+  const estimate = current?.estimate;
+  const booking = current?.booking;
+  const proposal = current?.proposal;
+  const prompts = [
+    { icon: ReceiptText, title: "Get an estimate", text: company?.services[0]
+      ? `I'd like an estimate for ${company.services[0].name}. What details do you need?`
+      : "What do you need to know to give me an estimate?" },
+    { icon: CalendarDays, title: "Find a time", text: "I'd like to book a service. Can you help me choose a service and find an available time?" },
+    { icon: CircleHelp, title: "Our services", text: "What services do you offer, and how do they differ?" },
+  ];
+
+  useEffect(() => {
+    const viewport = messages.current;
+    viewport?.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
+  }, [current?.messages.length, busy, chatOpen, chatTab, companyId]);
+
+  if (!chatOpen) {
+    return <button onClick={openChat} className="fixed right-6 bottom-6 z-60 flex max-w-[calc(100%-32px)] items-center gap-2.5 rounded-full bg-forest px-[21px] py-[17px] text-[13px] font-medium text-white shadow-[0_8px_25px_#243e3530] max-sm:right-4 max-sm:bottom-4" aria-label={`Open chat with ${company?.name ?? "your concierge"}`} aria-expanded={false}><MessageSquare size={20} /><span>Chat with us</span><span className="ml-1 size-2 rounded-full bg-lime" /></button>;
+  }
+
+  return (
+    <aside className={`${styles.widget} fixed right-6 bottom-6 z-60 flex flex-col overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_15px_65px_#243e352a] max-sm:right-4 max-sm:bottom-4`} aria-label="Booking concierge">
+      <div className="flex shrink-0 items-center gap-3 bg-forest px-5 py-4 text-white">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lime"><Sparkles size={20} /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold">{company?.name ?? "Your concierge"}</h2>
+          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-white/70"><span className={`inline-block size-1.5 shrink-0 rounded-full ${!aiReady || loading ? "bg-[#9a9d91]" : "bg-[#44815d]"}`} />{loading ? "Connecting your conversation" : aiReady ? "Your booking concierge" : "Chat not connected"}</p>
+        </div>
+        <button onClick={() => setChatOpen(false)} aria-label="Minimize chat" className="rounded-lg p-2 text-white/80"><X size={19} /></button>
+      </div>
+      <div className="flex shrink-0 items-center gap-1 border-b border-line px-4 py-2">
+        <button className={`${viewButton} ${chatTab === "chat" ? "bg-sand font-semibold text-ink" : "text-muted"}`} aria-pressed={chatTab === "chat"} onClick={() => setChatTab("chat")}>Conversation</button>
+        <button className={`${viewButton} ${chatTab === "details" ? "bg-sand font-semibold text-ink" : "text-muted"}`} aria-pressed={chatTab === "details"} onClick={() => setChatTab("details")}>Booking details{proposal && !booking && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-coral" />}</button>
+        <button onClick={newChat} disabled={loading || busy || !current} className="ml-auto rounded-lg p-2 text-muted" title="Start a new conversation" aria-label="New chat"><Plus size={16} /></button>
+      </div>
+      {error && <div className={`${widgetNotice} border-[#e4bfb6] bg-[#fff0e9] text-[#953d28]`} role="alert"><span className="flex-1">{error}</span><button disabled={loading || busy} onClick={retry} className={noticeButton}>Retry</button></div>}
+      {!loading && healthReady && !aiReady && <div className={`${widgetNotice} border-[#dfcaa2] bg-[#fcf4e2] text-[#74532a]`} role="status"><p className="flex-1">AI chat needs an OpenAI connection. Set <code>OpenAI:ApiKey</code> in the API to enable replies.</p><button disabled={busy} onClick={retry} className={noticeButton}>Recheck</button></div>}
+      {chatTab === "chat" ? <>
+        <div ref={messages} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 [scrollbar-width:thin] max-sm:px-[15px] max-sm:py-[17px]" role="log" aria-label="Chat messages" aria-live="polite" aria-busy={busy || loading}>
+          {loading && <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted"><LoaderCircle className="motion-safe:animate-spin" size={17} />Loading your conversation...</div>}
+          {current?.messages.map((message, index) => <div className={`mb-6 flex items-start gap-2.5 ${message.role === "assistant" ? "" : styles.user}`} key={`${current.id}:${index}`}>
+            {message.role === "assistant" && <span className="grid size-[30px] shrink-0 place-items-center rounded-[10px] bg-sand"><Bot size={16} /></span>}
+            <div className="min-w-0 max-w-[88%]"><p className="mb-1.5 text-[10px] text-muted">{message.role === "assistant" ? "Concierge" : "You"}</p><div className={styles.bubble}>{message.text}</div></div>
+          </div>)}
+          {current && current.messages.length <= 1 && <div className="my-5"><p className="mb-3 text-xs text-muted">A few easy places to start:</p><div className="flex flex-wrap gap-2">{prompts.map(({ icon: Icon, title, text }) => <button key={title} disabled={disabled} onClick={() => send(text)} className="inline-flex items-center gap-[7px] rounded-[10px] border border-line bg-white px-3 py-2.5 text-[11px] font-medium motion-safe:transition-transform motion-safe:duration-250 motion-safe:ease-[ease] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:-translate-y-0.5"><Icon size={13} />{title}</button>)}</div></div>}
+          {busy && <div className="flex items-center gap-2 py-2 text-xs text-muted"><LoaderCircle size={14} className="motion-safe:animate-spin" />Your concierge is working...</div>}
+        </div>
+        {estimate && <button className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-sand px-5 py-3 text-xs" onClick={() => setChatTab("details")}><span>{booking ? "Demo booking confirmed" : proposal ? "Review & confirm your booking" : "View your estimate"} <strong className="ml-1">{money(estimate.total)}</strong></span><ArrowRight size={15} /></button>}
+        <form className="shrink-0 border-t border-line bg-white px-[15px] py-[13px]" onSubmit={event => { event.preventDefault(); send(draft); }}>
+          <div className="flex items-end gap-2 rounded-xl border border-line bg-paper p-2.5 focus-within:border-forest">
+            <textarea aria-label="Message your concierge" placeholder="Ask about a service, a price, or a time..." value={draft} maxLength={2000} disabled={disabled} onChange={event => setDraft(event.target.value)} className="block h-14 min-w-0 flex-1 resize-none bg-transparent p-1 text-base leading-relaxed outline-none placeholder:text-muted sm:text-xs" />
+            <button type="submit" aria-label="Send message" disabled={disabled || !draft.trim()} className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-forest text-white"><Send size={15} /></button>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2 text-[9px] leading-relaxed text-muted"><p className="flex items-center gap-1"><ShieldCheck size={11} />Demo only. No personal or payment details.</p><span>{draft.length}/2000</span></div>
+        </form>
+      </> : <BookingDetails company={company} conversation={current} busy={busy} loading={loading} onConfirm={confirm} onBackToChat={() => setChatTab("chat")} />}
+      <p className="shrink-0 border-t border-line bg-paper py-2 text-center text-[8px] text-muted">Powered by Fieldbookly · AI concierge · You stay in control</p>
+    </aside>
+  );
+}

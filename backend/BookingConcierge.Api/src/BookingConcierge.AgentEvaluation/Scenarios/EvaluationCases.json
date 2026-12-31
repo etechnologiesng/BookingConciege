@@ -1,0 +1,12 @@
+[
+  {
+    "name": "standard_clean_estimate_uses_calculation_tool",
+    "query": "I want a Standard Home Cleaning for a 2 bedroom home. Please give me an estimate.",
+    "expectedToolCalls": ["CalculateEstimate"]
+  },
+  {
+    "name": "business_hours_question_is_answered_without_tools",
+    "query": "What are the company's Monday business hours?",
+    "expectedToolCalls": []
+  }
+]

@@ -4,6 +4,7 @@ using BookingConcierge.Domain;
 using BookingConcierge.Infrastructure;
 using BookingConcierge.Api.Errors;
 using BookingConcierge.Api.Infrastructure;
+using BookingConcierge.Api.Contracts;
 using BookingConcierge.Application.Bookings;
 using BookingConcierge.Application.Common;
 using BookingConcierge.Application.Estimates;
@@ -144,15 +145,22 @@ var api = app.MapGroup("/api/companies/{companyId}/conversations").RequireRateLi
 api.MapPost("/", (Guid companyId, IBookingStore store) =>
 {
     var company = store.GetCompany(companyId);
-    var conversation = new Conversation { CompanyId = company.Id };
+    var accessToken = ConversationAccessToken.Create();
+    var conversation = new Conversation
+    {
+        CompanyId = company.Id,
+        OwnerTokenHash = ConversationAccessToken.Hash(accessToken)
+    };
     conversation.Messages.Add(new("assistant", $"Hi! I'm {company.Name}'s booking concierge. I can estimate one of our services or help you find a time. What can I help with?"));
     store.Save(conversation);
-    return Results.Ok(conversation);
+    return Results.Ok(new StartConversationResponse(ConversationResponse.From(conversation), accessToken));
 });
-api.MapGet("/{id}", (Guid companyId, Guid id, IBookingStore store) =>
+api.MapGet("/{id}", (Guid companyId, Guid id, IBookingStore store, HttpContext context) =>
 {
     store.GetCompany(companyId);
-    return store.Load(companyId, id);
+    var conversation = store.Load(companyId, id);
+    EnsureConversationOwner(conversation, context);
+    return Results.Ok(ConversationResponse.From(conversation));
 });
 api.MapPost("/{id}/messages", async (Guid companyId, Guid id, SendMessageRequest request, IValidator<SendMessageRequest> validator,
     IBookingStore store, BookingRequestGate gate, IBookingAgent agent, HttpContext context) =>
@@ -166,6 +174,7 @@ api.MapPost("/{id}/messages", async (Guid companyId, Guid id, SendMessageRequest
     try
     {
         var conversation = store.Load(companyId, id);
+        EnsureConversationOwner(conversation, context);
         if (conversation.Messages.Count >= 60) throw new BookingException("Start a new chat to continue this demo.", "conversation_limit_reached", 409);
         conversation.Activity = [];
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
@@ -174,18 +183,25 @@ api.MapPost("/{id}/messages", async (Guid companyId, Guid id, SendMessageRequest
         conversation.Messages.Add(new("user", request.Text.Trim()));
         conversation.Messages.Add(new("assistant", text));
         store.Save(conversation);
-        return Results.Ok(conversation);
+        return Results.Ok(ConversationResponse.From(conversation));
     }
     finally { gate.Semaphore.Release(); }
 });
 api.MapPost("/{id}/confirm", async (Guid companyId, Guid id, ConfirmBookingRequest request,
-    IValidator<ConfirmBookingRequest> validator, BookingRequestGate gate, IBookingService bookings, HttpContext context) =>
+    IValidator<ConfirmBookingRequest> validator, IBookingStore store, BookingRequestGate gate,
+    IBookingService bookings, HttpContext context) =>
 {
     var validation = await validator.ValidateAsync(request, context.RequestAborted);
     if (!validation.IsValid) return ValidationProblem(validation);
     if (!await gate.Semaphore.WaitAsync(0, context.RequestAborted))
         throw new BookingException("Another demo request is running. Please try again shortly.", "request_in_progress", 409);
-    try { return Results.Ok(bookings.Confirm(companyId, id, request.ProposalId)); }
+    try
+    {
+        var conversation = store.Load(companyId, id);
+        EnsureConversationOwner(conversation, context);
+        var confirmed = bookings.Confirm(companyId, id, request.ProposalId);
+        return Results.Ok(ConversationResponse.From(confirmed));
+    }
     finally { gate.Semaphore.Release(); }
 });
 app.Run();
@@ -197,6 +213,13 @@ static IResult ValidationProblem(ValidationResult validation) =>
             ["code"] = "validation_failed",
             ["traceId"] = Activity.Current?.Id
         });
+
+static void EnsureConversationOwner(Conversation conversation, HttpContext context)
+{
+    var token = context.Request.Headers["X-Conversation-Token"].ToString();
+    if (!ConversationAccessToken.Matches(token, conversation.OwnerTokenHash))
+        throw new BookingException("A valid conversation access token is required.", "conversation_access_denied", 401);
+}
 
 public sealed class LangfuseBaggageSpanProcessor : BaseProcessor<Activity>
 {

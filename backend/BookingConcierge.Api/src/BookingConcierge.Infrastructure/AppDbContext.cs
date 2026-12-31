@@ -42,6 +42,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         var conversation = modelBuilder.Entity<Conversation>();
         conversation.ToTable("Conversations");
         conversation.HasKey(item => new { item.CompanyId, item.Id });
+        conversation.Property(item => item.OwnerTokenHash).HasMaxLength(64).IsRequired();
         conversation.Property(item => item.Messages).HasConversion(
             messages => JsonSerializer.Serialize(messages, (JsonSerializerOptions?)null),
             json => JsonSerializer.Deserialize<List<Message>>(json, (JsonSerializerOptions?)null) ?? new List<Message>());

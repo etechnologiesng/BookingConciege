@@ -1,7 +1,21 @@
-export type Service = { id: string; name: string; basePrice: number; perBedroom: number; perBathroom: number };
-export type Company = { id: string; name: string; tagline: string; area: string; timeZone: string; services: Service[] };
+import axios, { type AxiosRequestConfig } from "axios";
+
+export type ServiceQuestion = {
+  id: string; prompt: string; type: string; required: boolean;
+  min: number | null; max: number | null; pricePerUnit: number;
+  options: { value: string; label: string; priceAdjustment: number }[];
+};
+export type Service = {
+  id: string; name: string; description: string; basePrice: number; durationMinutes: number;
+  questions: ServiceQuestion[]; faqs: { question: string; answer: string }[];
+};
+export type Company = {
+  id: string; name: string; tagline: string; description: string; area: string; timeZone: string;
+  workingHours: { day: number; opensAt: string | null; closesAt: string | null; isClosed: boolean }[];
+  policies: { id: string; title: string; description: string }[]; services: Service[];
+};
 export type Estimate = {
-  serviceId: string; serviceName: string; bedrooms: number; bathrooms: number;
+  serviceId: string; serviceName: string; answers: Record<string, string>;
   items: { label: string; amount: number }[]; total: number;
 };
 export type Proposal = { id: string; slot: string; estimate: Estimate };
@@ -12,31 +26,34 @@ export type Conversation = {
   activity: { name: string; detail: string }[];
   estimate: Estimate | null; proposal: Proposal | null; booking: Booking | null;
 };
+export type ConversationSession = { conversation: Conversation; accessToken: string };
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
-  if (!response.ok) {
-    const contentType = response.headers.get("content-type") ?? "";
-    const problem = contentType.includes("json") ? await response.json() : null;
-    throw new ApiError(
-      problem?.detail ?? (response.status === 429
-        ? "Demo request limit reached. Please wait a minute."
-        : `The API could not complete this request (${response.status}). Check that the .NET backend is running.`),
-      response.status,
-    );
+const client = axios.create({ baseURL: "/api", headers: { "Content-Type": "application/json" } });
+
+export async function api<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
+  try {
+    const response = await client.request<T>({ ...config, url: path });
+    return response.data;
+  } catch (error) {
+    if (!axios.isAxiosError(error) || axios.isCancel(error)) throw error;
+    const status = error.response?.status ?? 0;
+    const problem: unknown = error.response?.data;
+    const detail = problem && typeof problem === "object" && "detail" in problem
+      && typeof problem.detail === "string" ? problem.detail : null;
+    throw new ApiError(detail ?? (status === 429
+      ? "Demo request limit reached. Please wait a minute."
+      : status === 0
+        ? "Could not connect to the API. Check that the .NET backend is running and try again."
+        : `The API could not complete this request (${status}). Please try again.`), status);
   }
-  return response.json() as Promise<T>;
 }
 
 export const money = (amount: number) => new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "USD", maximumFractionDigits: 0,
+  style: "currency", currency: "USD", maximumFractionDigits: 2,
 }).format(amount);
 
 // Slots are company-local wall times, not timestamps in the visitor's timezone.
