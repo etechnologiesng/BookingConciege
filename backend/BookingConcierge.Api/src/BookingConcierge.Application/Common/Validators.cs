@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace BookingConcierge.Application;
+namespace BookingConcierge.Application.Common;
 
 public sealed class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 {

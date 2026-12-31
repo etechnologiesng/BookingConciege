@@ -1,6 +1,11 @@
 using System.Diagnostics;
 using System.Text.Json;
 using BookingConcierge.Application;
+using BookingConcierge.Application.Bookings;
+using BookingConcierge.Application.Common;
+using BookingConcierge.Application.Estimates;
+using BookingConcierge.Application.Monitoring;
+using BookingConcierge.Infrastructure.AgentTools;
 using BookingConcierge.Domain;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
@@ -11,7 +16,8 @@ namespace BookingConcierge.Infrastructure;
 
 public sealed class BookingAgent(
     IConfiguration configuration,
-    IBookingStore store,
+    IEstimateService estimateService,
+    IBookingService bookingService,
     ITraceEvaluationSink evaluationSink) : IBookingAgent
 {
     public async Task<string> Reply(Company company, Conversation conversation, string message, CancellationToken cancellationToken)
@@ -29,8 +35,8 @@ public sealed class BookingAgent(
         {
             var key = configuration["OpenAI:ApiKey"];
             if (string.IsNullOrWhiteSpace(key))
-                throw new DemoException("OpenAI is not configured. Set OpenAI:ApiKey using .NET user-secrets, then restart the API.", 503);
-            var tools = new BookingTools(company, conversation, store);
+                throw new BookingException("OpenAI is not configured. Set OpenAI:ApiKey using .NET user-secrets, then restart the API.", "ai_not_configured", 503);
+            var tools = new BookingTools(company, conversation, estimateService, bookingService);
             var instructions = $"""
                 You are the friendly booking concierge for {company.Name}, a fictional service company.
                 This is a demo. Never request personal details, payment, phone, email or a real address.
@@ -79,7 +85,7 @@ public sealed class BookingAgent(
 
             var response = await agent.RunAsync(history, cancellationToken: cancellationToken);
             if (string.IsNullOrWhiteSpace(response.Text))
-                throw new DemoException("The agent returned no reply. Please try again.", 502);
+                throw new BookingException("The agent returned no reply. Please try again.", "empty_agent_response", 502);
 
             if (captureContent)
                 generationActivity?.SetTag("langfuse.observation.output", JsonSerializer.Serialize(new { text = response.Text }));

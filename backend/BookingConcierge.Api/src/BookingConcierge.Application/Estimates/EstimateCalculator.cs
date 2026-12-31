@@ -1,6 +1,6 @@
 using BookingConcierge.Domain;
 
-namespace BookingConcierge.Application;
+namespace BookingConcierge.Application.Estimates;
 
 public static class EstimateCalculator
 {

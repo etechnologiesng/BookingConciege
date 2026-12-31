@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
-namespace BookingConcierge.Application;
+namespace BookingConcierge.Application.Monitoring;
 
 public static class BookingTelemetry
 {

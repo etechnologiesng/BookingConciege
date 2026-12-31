@@ -1,4 +1,5 @@
 using BookingConcierge.Application;
+using BookingConcierge.Application.Common;
 using BookingConcierge.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -11,12 +12,12 @@ public sealed class EfBookingStore(AppDbContext db) : IBookingStore
 
     public Company GetCompany(Guid companyId) =>
         db.Companies.AsNoTracking().FirstOrDefault(company => company.Id == companyId)
-        ?? throw new DemoException("Company not found.", 404);
+        ?? throw new BookingException("Company not found.", "company_not_found", 404);
 
     public Conversation Load(Guid companyId, Guid conversationId) =>
         db.Conversations.AsNoTracking().FirstOrDefault(conversation =>
             conversation.CompanyId == companyId && conversation.Id == conversationId)
-        ?? throw new DemoException("Conversation not found for this company.", 404);
+        ?? throw new BookingException("Conversation not found for this company.", "conversation_not_found", 404);
 
     public void Save(Conversation conversation)
     {

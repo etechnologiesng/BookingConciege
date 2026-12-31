@@ -2,7 +2,7 @@ using System.Globalization;
 using BookingConcierge.Domain;
 using FluentValidation;
 
-namespace BookingConcierge.Application;
+namespace BookingConcierge.Application.Estimates;
 
 public sealed class CalculateEstimateInputValidator : AbstractValidator<CalculateEstimateInput>
 {

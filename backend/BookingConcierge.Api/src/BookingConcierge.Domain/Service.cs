@@ -5,5 +5,6 @@ public sealed record Service(
     string Name,
     string Description,
     decimal BasePrice,
+    int DurationMinutes,
     ServiceQuestion[] Questions,
     ServiceFaq[] Faqs);

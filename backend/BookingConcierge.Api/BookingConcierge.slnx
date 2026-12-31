@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BookingConcierge.Api/BookingConcierge.Api.csproj" />
+    <Project Path="src/BookingConcierge.Application.Tests/BookingConcierge.Application.Tests.csproj" />
     <Project Path="src/BookingConcierge.Application/BookingConcierge.Application.csproj" />
     <Project Path="src/BookingConcierge.Domain/BookingConcierge.Domain.csproj" />
     <Project Path="src/BookingConcierge.Infrastructure/BookingConcierge.Infrastructure.csproj" />

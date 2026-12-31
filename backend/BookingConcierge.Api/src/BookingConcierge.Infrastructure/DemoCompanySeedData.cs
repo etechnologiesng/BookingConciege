@@ -38,7 +38,7 @@ public static class DemoCompanySeedData
             ],
         [
             new(Guid.CreateVersion7(), "Standard clean",
-                "Routine maintenance cleaning for lived-in homes, including common surfaces, floors, kitchens, and bathrooms.", 65,
+                "Routine maintenance cleaning for lived-in homes, including common surfaces, floors, kitchens, and bathrooms.", 65, 120,
                 CleaningQuestions(20, 25),
                 [
                     new("What does a standard clean include?", "It covers routine cleaning of common surfaces, floors, the kitchen, and bathrooms."),
@@ -46,7 +46,7 @@ public static class DemoCompanySeedData
                     new("Are inside appliances included?", "Inside ovens, refrigerators, and cabinets are not included in a standard clean unless explicitly arranged in advance.")
                 ]),
             new(Guid.CreateVersion7(), "Deep clean",
-                "A more detailed cleaning for buildup and less frequently cleaned areas, in addition to routine cleaning tasks.", 110,
+                "A more detailed cleaning for buildup and less frequently cleaned areas, in addition to routine cleaning tasks.", 110, 180,
                 CleaningQuestions(30, 40),
                 [
                     new("How is a deep clean different?", "A deep clean adds detailed scrubbing and attention to buildup and less frequently cleaned areas."),
@@ -64,7 +64,7 @@ public static class DemoCompanySeedData
             ],
         [
             new(Guid.CreateVersion7(), "Standard clean",
-                "Everyday residential cleaning focused on maintaining kitchens, bathrooms, floors, and reachable surfaces.", 85,
+                "Everyday residential cleaning focused on maintaining kitchens, bathrooms, floors, and reachable surfaces.", 85, 120,
                 CleaningQuestions(25, 30),
                 [
                     new("What is covered in a standard clean?", "Kitchen and bathroom cleaning, floors, and reachable common surfaces are included."),
@@ -72,7 +72,7 @@ public static class DemoCompanySeedData
                     new("Can I request extra tasks?", "Special tasks should be discussed before booking; they are not automatically part of the standard clean.")
                 ]),
             new(Guid.CreateVersion7(), "Deep clean",
-                "A detailed residential cleaning visit that adds extra attention to buildup and hard-to-reach or infrequently cleaned areas.", 140,
+                "A detailed residential cleaning visit that adds extra attention to buildup and hard-to-reach or infrequently cleaned areas.", 140, 180,
                 CleaningQuestions(35, 45),
                 [
                     new("What extra work is part of a deep clean?", "It adds detailed scrubbing and attention to buildup and less frequently cleaned areas."),

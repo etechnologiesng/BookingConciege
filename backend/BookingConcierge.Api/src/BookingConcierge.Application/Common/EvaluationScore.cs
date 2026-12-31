@@ -1,3 +1,3 @@
-namespace BookingConcierge.Application;
+namespace BookingConcierge.Application.Common;
 
 public sealed record EvaluationScore(string Name, bool Value, string Comment);

@@ -1,0 +1,23 @@
+services:
+  api:
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/booking-concierge-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_HTTP_PORTS: 8080
+      Demo__DatabasePath: /data/demo.db
+      OpenAI__ApiKey: ${OPENAI_API_KEY:-}
+    volumes:
+      - booking-data:/data
+    expose:
+      - "8080"
+
+  web:
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/booking-concierge-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  booking-data:

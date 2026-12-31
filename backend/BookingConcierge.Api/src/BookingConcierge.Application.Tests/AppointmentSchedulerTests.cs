@@ -1,0 +1,71 @@
+using BookingConcierge.Application;
+using BookingConcierge.Application.Bookings;
+using BookingConcierge.Application.Common;
+using BookingConcierge.Domain;
+
+namespace BookingConcierge.Application.Tests;
+
+public sealed class AppointmentSchedulerTests
+{
+    [Fact]
+    public void Available_OnlyReturnsStartsThatFitServiceDurationBeforeClosing()
+    {
+        var company = CreateCompany("UTC", [new(DayOfWeek.Tuesday, "09:00", "12:00")]);
+        var service = CreateService(durationMinutes: 120);
+        var now = new DateTimeOffset(2027, 1, 4, 8, 0, 0, TimeSpan.Zero); // Monday
+
+        var slots = AppointmentScheduler.Available(company, service, [], now);
+
+        Assert.Equal(
+            ["2027-01-05T09:00", "2027-01-05T10:00", "2027-01-12T09:00", "2027-01-12T10:00"],
+            slots);
+    }
+
+    [Fact]
+    public void Available_ExcludesBookedSlotsAndClosedDays()
+    {
+        var company = CreateCompany("UTC", [new(DayOfWeek.Wednesday, "10:00", "13:00")]);
+        var service = CreateService(durationMinutes: 60);
+        var now = new DateTimeOffset(2027, 1, 4, 8, 0, 0, TimeSpan.Zero); // Monday
+
+        var slots = AppointmentScheduler.Available(company, service, ["2027-01-06T11:00"], now);
+
+        Assert.Equal(
+            ["2027-01-06T10:00", "2027-01-06T12:00", "2027-01-13T10:00", "2027-01-13T11:00", "2027-01-13T12:00"],
+            slots);
+        Assert.DoesNotContain(slots, slot => slot.StartsWith("2027-01-05", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Available_UsesCompanyLocalDateAndBusinessHours()
+    {
+        var company = CreateCompany("America/Toronto", [new(DayOfWeek.Monday, "09:00", "11:00")]);
+        var service = CreateService(durationMinutes: 60);
+        var now = new DateTimeOffset(2027, 1, 4, 4, 0, 0, TimeSpan.Zero); // Sunday 23:00 in Toronto
+
+        var slots = AppointmentScheduler.Available(company, service, [], now);
+
+        Assert.Equal(
+            ["2027-01-04T09:00", "2027-01-04T10:00", "2027-01-11T09:00", "2027-01-11T10:00"],
+            slots);
+    }
+
+    [Fact]
+    public void Available_RejectsServicesWithoutPositiveDuration()
+    {
+        var company = CreateCompany("UTC", [new(DayOfWeek.Monday, "09:00", "17:00")]);
+        var service = CreateService(durationMinutes: 0);
+
+        var exception = Assert.Throws<BookingException>(() =>
+            AppointmentScheduler.Available(company, service, [], DateTimeOffset.UtcNow));
+
+        Assert.Contains("positive appointment duration", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static Company CreateCompany(string timeZone, BusinessHours[] hours) =>
+        new(Guid.CreateVersion7(), "Test Company", "Tagline", "Test service company", "Test area", timeZone,
+            hours, [], []);
+
+    private static Service CreateService(int durationMinutes) =>
+        new(Guid.CreateVersion7(), "Test service", "Service description", 100, durationMinutes, [], []);
+}

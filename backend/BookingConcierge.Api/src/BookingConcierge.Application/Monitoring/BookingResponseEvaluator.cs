@@ -1,7 +1,8 @@
 using System.Text.RegularExpressions;
 using BookingConcierge.Domain;
+using BookingConcierge.Application.Common;
 
-namespace BookingConcierge.Application;
+namespace BookingConcierge.Application.Monitoring;
 
 public static partial class BookingResponseEvaluator
 {

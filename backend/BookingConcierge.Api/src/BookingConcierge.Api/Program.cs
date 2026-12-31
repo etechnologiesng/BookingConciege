@@ -2,9 +2,14 @@ using System.Diagnostics;
 using BookingConcierge.Application;
 using BookingConcierge.Domain;
 using BookingConcierge.Infrastructure;
+using BookingConcierge.Api.Errors;
+using BookingConcierge.Api.Infrastructure;
+using BookingConcierge.Application.Bookings;
+using BookingConcierge.Application.Common;
+using BookingConcierge.Application.Estimates;
+using BookingConcierge.Application.Monitoring;
 using FluentValidation;
 using FluentValidation.Results;
-using System.ClientModel;
 using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OpenTelemetry;
@@ -15,11 +20,13 @@ using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var databasePath = builder.Configuration["Demo:DatabasePath"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "demo.db");
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite($"Data Source={databasePath}"));
 builder.Services.AddScoped<IBookingStore, EfBookingStore>();
-builder.Services.AddScoped<BookingWorkflow>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IEstimateService, EstimateService>();
 builder.Services.AddSingleton<BookingRequestGate>();
 builder.Services.AddScoped<IBookingAgent, BookingAgent>();
 builder.Services.AddHttpClient<ITraceEvaluationSink, LangfuseEvaluationSink>(client =>
@@ -69,6 +76,21 @@ builder.Services.AddOpenTelemetry()
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
+    options.OnRejected = async (rejection, _) =>
+    {
+        var context = rejection.HttpContext;
+        context.Response.Headers.RetryAfter = "60";
+        await Results.Problem(
+            statusCode: 429,
+            title: "Too many requests",
+            detail: "Please wait a minute before trying again.",
+            instance: context.Request.Path,
+            extensions: new Dictionary<string, object?>
+            {
+                ["code"] = "rate_limit_exceeded",
+                ["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier
+            }).ExecuteAsync(context);
+    };
     options.AddPolicy("demo", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -77,25 +99,25 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
     DatabaseInitializer.Initialize(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 app.UseExceptionHandler();
+app.UseStatusCodePages(async statusContext =>
+{
+    var context = statusContext.HttpContext;
+    var status = context.Response.StatusCode;
+    await Results.Problem(
+        statusCode: status,
+        title: status == 404 ? "Not found" : "Request failed",
+        detail: status == 404 ? "The requested API resource was not found." : "The request could not be completed.",
+        instance: context.Request.Path,
+        extensions: new Dictionary<string, object?>
+        {
+            ["code"] = status == 404 ? "resource_not_found" : "http_error",
+            ["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier
+        }).ExecuteAsync(context);
+});
 app.Use(async (context, next) =>
 {
     context.Response.Headers.CacheControl = "no-store";
-    try { await next(context); }
-    catch (DemoException ex)
-    {
-        app.Logger.LogWarning("Demo request rejected: {Reason}", ex.Message);
-        await Results.Problem(ex.Message, statusCode: ex.Status).ExecuteAsync(context);
-    }
-    catch (ClientResultException ex)
-    {
-        app.Logger.LogError("OpenAI request failed with status {Status}", ex.Status);
-        await Results.Problem("OpenAI request failed. Check the API key, model access and quota, then retry.", statusCode: 502).ExecuteAsync(context);
-    }
-    catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested)
-    {
-        app.Logger.LogWarning("Agent request timed out.");
-        await Results.Problem("The agent took too long. Please try again.", statusCode: 504).ExecuteAsync(context);
-    }
+    await next(context);
 });
 app.UseRateLimiter();
 app.MapGet("/api/health", (IConfiguration config) => new
@@ -120,19 +142,18 @@ api.MapGet("/{id}", (Guid companyId, Guid id, IBookingStore store) =>
     return store.Load(companyId, id);
 });
 api.MapPost("/{id}/messages", async (Guid companyId, Guid id, SendMessageRequest request, IValidator<SendMessageRequest> validator,
-    IBookingStore store, BookingRequestGate gate,
-    IBookingAgent agent, HttpContext context) =>
+    IBookingStore store, BookingRequestGate gate, IBookingAgent agent, HttpContext context) =>
 {
     var company = store.GetCompany(companyId);
     var validation = await validator.ValidateAsync(request, context.RequestAborted);
     if (!validation.IsValid) return ValidationProblem(validation);
     // The small demo serializes writes; SQLite also enforces unique tenant/slot reservations.
     if (!await gate.Semaphore.WaitAsync(0, context.RequestAborted))
-        throw new DemoException("Another demo request is running. Please try again shortly.", 409);
+        throw new BookingException("Another demo request is running. Please try again shortly.", "request_in_progress", 409);
     try
     {
         var conversation = store.Load(companyId, id);
-        if (conversation.Messages.Count >= 60) throw new DemoException("Start a new chat to continue this demo.");
+        if (conversation.Messages.Count >= 60) throw new BookingException("Start a new chat to continue this demo.", "conversation_limit_reached", 409);
         conversation.Activity = [];
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
@@ -145,19 +166,24 @@ api.MapPost("/{id}/messages", async (Guid companyId, Guid id, SendMessageRequest
     finally { gate.Semaphore.Release(); }
 });
 api.MapPost("/{id}/confirm", async (Guid companyId, Guid id, ConfirmBookingRequest request,
-    IValidator<ConfirmBookingRequest> validator, BookingRequestGate gate, BookingWorkflow workflow, HttpContext context) =>
+    IValidator<ConfirmBookingRequest> validator, BookingRequestGate gate, IBookingService bookings, HttpContext context) =>
 {
     var validation = await validator.ValidateAsync(request, context.RequestAborted);
     if (!validation.IsValid) return ValidationProblem(validation);
     if (!await gate.Semaphore.WaitAsync(0, context.RequestAborted))
-        throw new DemoException("Another demo request is running. Please try again shortly.", 409);
-    try { return Results.Ok(workflow.Confirm(companyId, id, request.ProposalId)); }
+        throw new BookingException("Another demo request is running. Please try again shortly.", "request_in_progress", 409);
+    try { return Results.Ok(bookings.Confirm(companyId, id, request.ProposalId)); }
     finally { gate.Semaphore.Release(); }
 });
 app.Run();
 
 static IResult ValidationProblem(ValidationResult validation) =>
-    Results.ValidationProblem(validation.ToDictionary());
+    Results.ValidationProblem(validation.ToDictionary(), statusCode: 400,
+        extensions: new Dictionary<string, object?>
+        {
+            ["code"] = "validation_failed",
+            ["traceId"] = Activity.Current?.Id
+        });
 
 public sealed class LangfuseBaggageSpanProcessor : BaseProcessor<Activity>
 {

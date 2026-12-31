@@ -1,4 +1,4 @@
-namespace BookingConcierge.Application;
+namespace BookingConcierge.Api.Infrastructure;
 
 public sealed class BookingRequestGate
 {
