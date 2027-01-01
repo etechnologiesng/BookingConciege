@@ -62,74 +62,26 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-  publish-images:
-    name: Publish images to Amazon ECR
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend]
-    runs-on: ubuntu-latest
-    outputs:
-      registry: ${{ steps.ecr.outputs.registry }}
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-          aws-region: us-east-2
-
-      - name: Log in to Amazon ECR
-        id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push API image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: backend/BookingConcierge.Api/Dockerfile
-          push: true
-          tags: |
-            ${{ steps.ecr.outputs.registry }}/booking-concierge-api:${{ github.sha }}
-            ${{ steps.ecr.outputs.registry }}/booking-concierge-api:latest
-
-      - name: Build and push frontend image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
-          push: true
-          build-args: API_BASE_URL=http://api:8080
-          tags: |
-            ${{ steps.ecr.outputs.registry }}/booking-concierge-web:${{ github.sha }}
-            ${{ steps.ecr.outputs.registry }}/booking-concierge-web:latest
-
   deploy-ec2:
     name: Deploy to EC2
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: publish-images
+    needs: [backend, frontend]
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Copy Compose file to EC2
+      - name: Copy application source and deployment files to EC2
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
           fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
-          source: compose.yaml,Caddyfile
+          source: backend,frontend,compose.yaml,Caddyfile
           target: ~/booking-concierge
 
-      - name: Pull and restart services on EC2
+      - name: Build and restart services on EC2
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -139,10 +91,6 @@ jobs:
           script: |
             set -eu
             cd ~/booking-concierge
-            export ECR_REGISTRY='${{ needs.publish-images.outputs.registry }}'
-            export AWS_REGION='us-east-2'
-            export IMAGE_TAG='${{ github.sha }}'
-            aws ecr get-login-password --region "$AWS_REGION" \
-              | docker login --username AWS --password-stdin "$ECR_REGISTRY"
-            docker compose pull
+            export IMAGE_TAG="${{ github.sha }}"
+            docker compose build --pull
             docker compose up -d --remove-orphans
