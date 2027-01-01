@@ -66,9 +66,7 @@ On pushes to `main`, the workflow runs backend tests and builds both apps. When 
 - `booking-concierge-api`
 - `booking-concierge-web`
 
-Set these repository Actions variables:
-
-- `AWS_REGION`: AWS region containing ECR.
+The workflow targets `us-east-2` directly; create both ECR repositories in that region. No AWS region Actions variable is needed.
 
 Set these repository Actions secrets:
 

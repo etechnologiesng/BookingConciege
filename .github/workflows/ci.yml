@@ -80,7 +80,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-          aws-region: ${{ vars.AWS_REGION }}
+          aws-region: us-east-2
 
       - name: Log in to Amazon ECR
         id: ecr
@@ -140,7 +140,7 @@ jobs:
             set -eu
             cd ~/booking-concierge
             export ECR_REGISTRY='${{ needs.publish-images.outputs.registry }}'
-            export AWS_REGION='${{ vars.AWS_REGION }}'
+            export AWS_REGION='us-east-2'
             export IMAGE_TAG='${{ github.sha }}'
             aws ecr get-login-password --region "$AWS_REGION" \
               | docker login --username AWS --password-stdin "$ECR_REGISTRY"
