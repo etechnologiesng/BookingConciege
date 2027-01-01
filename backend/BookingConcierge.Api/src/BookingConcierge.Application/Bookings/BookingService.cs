@@ -1,6 +1,7 @@
 using BookingConcierge.Domain;
 using BookingConcierge.Application.Common;
 using BookingConcierge.Application.Monitoring;
+using BookingConcierge.Application.Persistence;
 
 namespace BookingConcierge.Application.Bookings;
 
@@ -11,7 +12,7 @@ public sealed class BookingService(IBookingStore store) : IBookingService
         var estimate = conversation.Estimate ?? throw new BookingException(
             "Calculate an estimate before checking appointment times.", "estimate_required");
         var service = FindService(company, estimate.ServiceId);
-        var slots = AppointmentScheduler.Available(company, service, store.BookedSlots(company.Id), DateTimeOffset.UtcNow);
+        var slots = AppointmentScheduler.Available(company, service, store.GetBookings(company.Id), DateTimeOffset.UtcNow);
         conversation.Activity.Add(new("getAvailableSlots", $"Checked {company.Name}'s schedule: {slots.Length} available times."));
         return slots;
     }
@@ -22,7 +23,7 @@ public sealed class BookingService(IBookingStore store) : IBookingService
             throw new BookingException("This conversation is already booked.", "already_booked", 409);
         var estimate = conversation.Estimate ?? throw new BookingException("Calculate an estimate first.", "estimate_required");
         var service = FindService(company, estimate.ServiceId);
-        if (!AppointmentScheduler.Available(company, service, store.BookedSlots(company.Id), DateTimeOffset.UtcNow)
+        if (!AppointmentScheduler.Available(company, service, store.GetBookings(company.Id), DateTimeOffset.UtcNow)
                 .Contains(slot, StringComparer.Ordinal))
             throw new BookingException("Slot is unavailable. Check availability again.", "slot_unavailable", 409);
 
@@ -49,7 +50,7 @@ public sealed class BookingService(IBookingStore store) : IBookingService
         if (proposal is null || proposal.Id != proposalId)
             throw new BookingException("This proposal is no longer current. Ask the agent for a new one.", "proposal_expired", 409);
         var service = FindService(company, proposal.Estimate.ServiceId);
-        if (!AppointmentScheduler.Available(company, service, store.BookedSlots(company.Id), DateTimeOffset.UtcNow)
+        if (!AppointmentScheduler.Available(company, service, store.GetBookings(company.Id), DateTimeOffset.UtcNow)
                 .Contains(proposal.Slot, StringComparer.Ordinal))
             throw new BookingException("That time is no longer available. Ask the agent for another slot.", "slot_unavailable", 409);
 

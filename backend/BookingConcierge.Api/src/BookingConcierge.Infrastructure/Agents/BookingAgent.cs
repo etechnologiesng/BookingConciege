@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using BookingConcierge.Application;
 using BookingConcierge.Application.Bookings;
+using BookingConcierge.Application.Agents;
 using BookingConcierge.Application.Common;
 using BookingConcierge.Application.Estimates;
 using BookingConcierge.Application.Monitoring;
@@ -12,7 +13,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using OpenAI;
 
-namespace BookingConcierge.Infrastructure;
+namespace BookingConcierge.Infrastructure.Agents;
 
 public sealed class BookingAgent(
     IConfiguration configuration,

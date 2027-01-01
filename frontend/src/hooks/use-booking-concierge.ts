@@ -12,6 +12,10 @@ export function useBookingConcierge() {
   const [chatTab, setChatTab] = useState<"chat" | "details">("chat");
   const [actionError, setActionError] = useState("");
   const queryClient = useQueryClient();
+  useEffect(() => {
+    const companyId = new URLSearchParams(window.location.search).get("company");
+    if (companyId) setSelectedCompanyId(companyId);
+  }, []);
   const companyQuery = useQuery({
     queryKey: ["companies"],
     queryFn: ({ signal }) => api<Company[]>("/companies", { signal }),

@@ -1,4 +1,4 @@
-using BookingConcierge.Application.Common;
+using BookingConcierge.Application.Persistence;
 using BookingConcierge.Domain;
 
 namespace BookingConcierge.AgentEvaluation.Infrastructure;
@@ -14,6 +14,6 @@ public sealed class EvaluationBookingStore : IBookingStore
         new() { CompanyId = companyId, Id = conversationId };
 
     public void Save(Conversation conversation) { }
-    public string[] BookedSlots(Guid companyId) => [];
+    public Booking[] GetBookings(Guid companyId) => [];
     public bool Confirm(Booking booking, Conversation conversation) => true;
 }

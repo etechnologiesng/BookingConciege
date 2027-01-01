@@ -1,6 +1,7 @@
+using BookingConcierge.Api.Contracts;
 using FluentValidation;
 
-namespace BookingConcierge.Application.Common;
+namespace BookingConcierge.Api.Validation;
 
 public sealed class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 {

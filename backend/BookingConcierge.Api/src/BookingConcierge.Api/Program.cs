@@ -2,13 +2,20 @@ using System.Diagnostics;
 using BookingConcierge.Application;
 using BookingConcierge.Domain;
 using BookingConcierge.Infrastructure;
+using BookingConcierge.Infrastructure.Agents;
+using BookingConcierge.Infrastructure.Monitoring;
+using BookingConcierge.Infrastructure.Persistence;
 using BookingConcierge.Api.Errors;
 using BookingConcierge.Api.Infrastructure;
+using BookingConcierge.Api.Security;
 using BookingConcierge.Api.Contracts;
 using BookingConcierge.Application.Bookings;
+using BookingConcierge.Application.Agents;
 using BookingConcierge.Application.Common;
 using BookingConcierge.Application.Estimates;
 using BookingConcierge.Application.Monitoring;
+using BookingConcierge.Application.Persistence;
+using BookingConcierge.Api.Validation;
 using FluentValidation;
 using FluentValidation.Results;
 using System.Threading.RateLimiting;
@@ -141,6 +148,7 @@ app.MapGet("/api/health", (IConfiguration config) => new
     langfuseConfigured
 });
 app.MapGet("/api/companies", (IBookingStore store) => store.GetCompanies());
+app.MapDashboardEndpoints();
 var api = app.MapGroup("/api/companies/{companyId}/conversations").RequireRateLimiting("demo");
 api.MapPost("/", (Guid companyId, IBookingStore store) =>
 {
@@ -161,6 +169,15 @@ api.MapGet("/{id}", (Guid companyId, Guid id, IBookingStore store, HttpContext c
     var conversation = store.Load(companyId, id);
     EnsureConversationOwner(conversation, context);
     return Results.Ok(ConversationResponse.From(conversation));
+});
+api.MapGet("/{id}/estimate.pdf", (Guid companyId, Guid id, IBookingStore store, HttpContext context) =>
+{
+    store.GetCompany(companyId);
+    var conversation = store.Load(companyId, id);
+    EnsureConversationOwner(conversation, context);
+    var estimate = conversation.Estimate ?? throw new BookingException("Calculate an estimate first.", "estimate_required", 404);
+    var company = store.GetCompany(companyId);
+    return Results.File(EstimatePdf.Create(company.Name, estimate), "application/pdf", "estimate.pdf");
 });
 api.MapPost("/{id}/messages", async (Guid companyId, Guid id, SendMessageRequest request, IValidator<SendMessageRequest> validator,
     IBookingStore store, BookingRequestGate gate, IBookingAgent agent, HttpContext context) =>

@@ -1,4 +1,4 @@
-namespace BookingConcierge.Application.Common;
+namespace BookingConcierge.Application.Monitoring;
 
 public interface ITraceEvaluationSink
 {

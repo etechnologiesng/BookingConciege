@@ -1,14 +1,19 @@
 using BookingConcierge.Application;
 using BookingConcierge.Application.Common;
+using BookingConcierge.Application.Persistence;
 using BookingConcierge.Domain;
+using BookingConcierge.Infrastructure;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace BookingConcierge.Infrastructure;
+namespace BookingConcierge.Infrastructure.Persistence;
 
 public sealed class EfBookingStore(AppDbContext db) : IBookingStore
 {
-    public Company[] GetCompanies() => db.Companies.AsNoTracking().OrderBy(company => company.Name).ToArray();
+    public Company[] GetCompanies() => db.Companies.AsNoTracking()
+        .OrderBy(company => company.Name != "Paws & Polish Grooming")
+        .ThenBy(company => company.Name)
+        .ToArray();
 
     public Company GetCompany(Guid companyId) =>
         db.Companies.AsNoTracking().FirstOrDefault(company => company.Id == companyId)
@@ -29,9 +34,8 @@ public sealed class EfBookingStore(AppDbContext db) : IBookingStore
         db.SaveChanges();
     }
 
-    public string[] BookedSlots(Guid companyId) => db.Bookings.AsNoTracking()
+    public Booking[] GetBookings(Guid companyId) => db.Bookings.AsNoTracking()
         .Where(booking => booking.CompanyId == companyId)
-        .Select(booking => booking.Slot)
         .ToArray();
 
     public bool Confirm(Booking booking, Conversation conversation)

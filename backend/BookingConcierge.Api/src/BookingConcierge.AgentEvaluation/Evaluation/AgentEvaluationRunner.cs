@@ -1,5 +1,6 @@
 using BookingConcierge.Domain;
 using BookingConcierge.Infrastructure;
+using BookingConcierge.Infrastructure.Agents;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.AI.Evaluation;

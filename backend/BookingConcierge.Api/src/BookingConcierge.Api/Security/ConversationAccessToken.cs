@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace BookingConcierge.Application.Common;
+namespace BookingConcierge.Api.Security;
 
 public static class ConversationAccessToken
 {

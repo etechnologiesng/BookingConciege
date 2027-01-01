@@ -1,6 +1,6 @@
 using BookingConcierge.Domain;
 
-namespace BookingConcierge.Application.Common;
+namespace BookingConcierge.Application.Persistence;
 
 public interface IBookingStore
 {
@@ -8,6 +8,6 @@ public interface IBookingStore
     Company GetCompany(Guid companyId);
     Conversation Load(Guid companyId, Guid conversationId);
     void Save(Conversation conversation);
-    string[] BookedSlots(Guid companyId);
+    Booking[] GetBookings(Guid companyId);
     bool Confirm(Booking booking, Conversation conversation);
 }

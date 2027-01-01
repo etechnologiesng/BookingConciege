@@ -1,12 +1,11 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BookingConcierge.Application;
-using BookingConcierge.Application.Common;
 using BookingConcierge.Application.Monitoring;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace BookingConcierge.Infrastructure;
+namespace BookingConcierge.Infrastructure.Monitoring;
 
 public sealed class LangfuseEvaluationSink(
     HttpClient httpClient,

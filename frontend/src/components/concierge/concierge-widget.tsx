@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { ArrowRight, Bot, CalendarDays, CircleHelp, LoaderCircle, MessageSquare, Plus, ReceiptText, Send, ShieldCheck, Sparkles, X } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, CalendarDays, CircleHelp, LoaderCircle, Plus, ReceiptText, Send, ShieldCheck, X } from "lucide-react";
 import { type BookingConciergeState } from "../../hooks/use-booking-concierge";
 import { money } from "../../lib/api";
 import { BookingDetails } from "./booking-details";
@@ -32,16 +33,16 @@ export function ConciergeWidget({ concierge }: { concierge: BookingConciergeStat
   }, [current?.messages.length, busy, chatOpen, chatTab, companyId]);
 
   if (!chatOpen) {
-    return <button onClick={openChat} className="fixed right-6 bottom-6 z-60 flex max-w-[calc(100%-32px)] items-center gap-2.5 rounded-full bg-forest px-[21px] py-[17px] text-[13px] font-medium text-white shadow-[0_8px_25px_#243e3530] max-sm:right-4 max-sm:bottom-4" aria-label={`Open chat with ${company?.name ?? "your concierge"}`} aria-expanded={false}><MessageSquare size={20} /><span>Chat with us</span><span className="ml-1 size-2 rounded-full bg-lime" /></button>;
+    return <button onClick={openChat} className="fixed right-6 bottom-6 z-60 flex max-w-[calc(100%-32px)] items-center gap-2.5 rounded-full bg-forest py-2 pl-2 pr-[21px] text-[13px] font-medium text-white shadow-[0_8px_25px_#243e3530] max-sm:right-4 max-sm:bottom-4" aria-label={`Open chat with ${company?.name ?? "your concierge"}`} aria-expanded={false}><Image src="/images/concierge-avatar.svg" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" /><span>Chat with us</span><span className="ml-1 size-2 rounded-full bg-lime" /></button>;
   }
 
   return (
-    <aside className={`${styles.widget} fixed right-6 bottom-6 z-60 flex flex-col overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_15px_65px_#243e352a] max-sm:right-4 max-sm:bottom-4`} aria-label="Booking concierge">
+    <aside className={`${styles.widget} fixed right-6 bottom-6 z-60 flex flex-col overflow-hidden rounded-[16px] border border-line bg-white shadow-[0_15px_65px_#243e352a] max-sm:right-4 max-sm:bottom-4`} aria-label="Booking concierge">
       <div className="flex shrink-0 items-center gap-3 bg-forest px-5 py-4 text-white">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lime"><Sparkles size={20} /></span>
+        <Image src="/images/concierge-avatar.svg" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold">{company?.name ?? "Your concierge"}</h2>
-          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-white/70"><span className={`inline-block size-1.5 shrink-0 rounded-full ${!aiReady || loading ? "bg-[#9a9d91]" : "bg-[#44815d]"}`} />{loading ? "Connecting your conversation" : aiReady ? "Your booking concierge" : "Chat not connected"}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-white/70"><span className={`inline-block size-1.5 shrink-0 rounded-full ${!aiReady || loading ? "bg-[#9a9d91]" : "bg-[#44815d]"}`} />{loading ? "AI concierge · connecting" : aiReady ? "AI booking concierge" : "AI concierge · chat not connected"}</p>
         </div>
         <button onClick={() => setChatOpen(false)} aria-label="Minimize chat" className="rounded-lg p-2 text-white/80"><X size={19} /></button>
       </div>
@@ -56,8 +57,8 @@ export function ConciergeWidget({ concierge }: { concierge: BookingConciergeStat
         <div ref={messages} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 [scrollbar-width:thin] max-sm:px-[15px] max-sm:py-[17px]" role="log" aria-label="Chat messages" aria-live="polite" aria-busy={busy || loading}>
           {loading && <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted"><LoaderCircle className="motion-safe:animate-spin" size={17} />Loading your conversation...</div>}
           {current?.messages.map((message, index) => <div className={`mb-6 flex items-start gap-2.5 ${message.role === "assistant" ? "" : styles.user}`} key={`${current.id}:${index}`}>
-            {message.role === "assistant" && <span className="grid size-[30px] shrink-0 place-items-center rounded-[10px] bg-sand"><Bot size={16} /></span>}
-            <div className="min-w-0 max-w-[88%]"><p className="mb-1.5 text-[10px] text-muted">{message.role === "assistant" ? "Concierge" : "You"}</p><div className={styles.bubble}>{message.text}</div></div>
+            {message.role === "assistant" && <Image src="/images/concierge-avatar.svg" alt="" width={28} height={28} className="size-7 shrink-0 rounded-full" />}
+            <div className="min-w-0 max-w-[88%]"><p className="mb-1.5 text-[10px] text-muted">{message.role === "assistant" ? "AI concierge" : "You"}</p><div className={styles.bubble}>{message.text}</div></div>
           </div>)}
           {current && current.messages.length <= 1 && <div className="my-5"><p className="mb-3 text-xs text-muted">A few easy places to start:</p><div className="flex flex-wrap gap-2">{prompts.map(({ icon: Icon, title, text }) => <button key={title} disabled={disabled} onClick={() => send(text)} className="inline-flex items-center gap-[7px] rounded-[10px] border border-line bg-white px-3 py-2.5 text-[11px] font-medium motion-safe:transition-transform motion-safe:duration-250 motion-safe:ease-[ease] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:-translate-y-0.5"><Icon size={13} />{title}</button>)}</div></div>}
           {busy && <div className="flex items-center gap-2 py-2 text-xs text-muted"><LoaderCircle size={14} className="motion-safe:animate-spin" />Your concierge is working...</div>}
@@ -71,7 +72,7 @@ export function ConciergeWidget({ concierge }: { concierge: BookingConciergeStat
           <div className="mt-2 flex items-center justify-between gap-2 text-[9px] leading-relaxed text-muted"><p className="flex items-center gap-1"><ShieldCheck size={11} />Demo only. No personal or payment details.</p><span>{draft.length}/2000</span></div>
         </form>
       </> : <BookingDetails company={company} conversation={current} busy={busy} loading={loading} onConfirm={confirm} onBackToChat={() => setChatTab("chat")} />}
-      <p className="shrink-0 border-t border-line bg-paper py-2 text-center text-[8px] text-muted">Powered by Fieldbookly · AI concierge · You stay in control</p>
+      <p className="shrink-0 border-t border-line bg-paper py-2 text-center text-[8px] text-muted">AI concierge · You stay in control</p>
     </aside>
   );
 }

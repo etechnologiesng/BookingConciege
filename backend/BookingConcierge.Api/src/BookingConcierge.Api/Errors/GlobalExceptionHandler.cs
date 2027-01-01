@@ -18,7 +18,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         {
             BookingException booking => (booking.Status, booking.Code,
                 StatusTitle(booking.Status), booking.Message, booking.Errors),
-            ClientResultException client => (502, "ai_provider_error", "AI provider error",
+            ClientResultException => (502, "ai_provider_error", "AI provider error",
                 "The AI provider request failed. Please try again later.", null),
             OperationCanceledException when !context.RequestAborted.IsCancellationRequested =>
                 (504, "request_timeout", "Request timed out", "The request took too long. Please try again.", null),

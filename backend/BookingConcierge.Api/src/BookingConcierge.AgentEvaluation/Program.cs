@@ -2,6 +2,7 @@ using System.Text.Json;
 using BookingConcierge.Application.Bookings;
 using BookingConcierge.Application.Estimates;
 using BookingConcierge.Infrastructure;
+using BookingConcierge.Infrastructure.Agents;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.AI.Evaluation;
 using Microsoft.Extensions.Configuration;

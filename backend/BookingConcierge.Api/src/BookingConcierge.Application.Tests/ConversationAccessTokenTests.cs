@@ -1,4 +1,4 @@
-using BookingConcierge.Application.Common;
+using BookingConcierge.Api.Security;
 
 namespace BookingConcierge.Application.Tests;
 

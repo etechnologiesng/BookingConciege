@@ -1,4 +1,4 @@
-using BookingConcierge.Application.Common;
+using BookingConcierge.Application.Monitoring;
 
 namespace BookingConcierge.AgentEvaluation.Infrastructure;
 

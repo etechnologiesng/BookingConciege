@@ -1,6 +1,6 @@
 using BookingConcierge.Domain;
 
-namespace BookingConcierge.Application.Common;
+namespace BookingConcierge.Application.Agents;
 
 public interface IBookingAgent
 {

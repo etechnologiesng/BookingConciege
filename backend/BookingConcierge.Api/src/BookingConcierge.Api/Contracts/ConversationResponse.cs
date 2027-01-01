@@ -8,6 +8,7 @@ public sealed record ConversationResponse(
     Message[] Messages,
     ToolActivity[] Activity,
     Estimate? Estimate,
+    string? EstimatePdfUrl,
     BookingProposal? Proposal,
     Booking? Booking)
 {
@@ -17,6 +18,7 @@ public sealed record ConversationResponse(
         conversation.Messages.ToArray(),
         conversation.Activity.ToArray(),
         conversation.Estimate,
+        conversation.Estimate is null ? null : $"/api/companies/{conversation.CompanyId}/conversations/{conversation.Id}/estimate.pdf",
         conversation.Proposal,
         conversation.Booking);
 }

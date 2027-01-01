@@ -11,6 +11,7 @@
     <ProjectReference Include="..\BookingConcierge.Application\BookingConcierge.Application.csproj" />
     <ProjectReference Include="..\BookingConcierge.Domain\BookingConcierge.Domain.csproj" />
     <ProjectReference Include="..\BookingConcierge.Infrastructure\BookingConcierge.Infrastructure.csproj" />
+    <ProjectReference Include="..\BookingConcierge.Api\BookingConcierge.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>

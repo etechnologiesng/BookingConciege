@@ -7,32 +7,33 @@ public static class DatabaseInitializer
     public static void Initialize(AppDbContext db)
     {
         var databasePath = db.Database.GetDbConnection().DataSource;
-        var directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        if (!string.IsNullOrEmpty(databasePath))
+        {
+            var directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        }
         db.Database.EnsureCreated();
 
         EnsureCompanyContentColumns(db);
         EnsureConversationAccessColumn(db);
 
-        var seededCompanies = DemoCompanySeedData.Create();
-        var existingCompanies = db.Companies.ToArray();
-        foreach (var seed in seededCompanies)
+        if (!db.Companies.Any())
         {
-            var existing = existingCompanies.FirstOrDefault(company => company.Name == seed.Name);
-            if (existing is null)
-            {
-                db.Companies.Add(seed);
-                continue;
-            }
-
-            var services = seed.Services.Select(service =>
-            {
-                var existingService = existing.Services.FirstOrDefault(item => item.Name == service.Name);
-                return existingService is null ? service : service with { Id = existingService.Id };
-            }).ToArray();
-            db.Entry(existing).CurrentValues.SetValues(seed with { Id = existing.Id, Services = services });
+            db.Companies.AddRange(DemoCompanySeedData.Create());
+            db.SaveChanges();
         }
-        db.SaveChanges();
+        else
+        {
+            var existingNames = db.Companies.Select(company => company.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var additions = DemoCompanySeedData.CreateAdditions()
+                .Where(company => !existingNames.Contains(company.Name))
+                .ToArray();
+            if (additions.Length > 0)
+            {
+                db.Companies.AddRange(additions);
+                db.SaveChanges();
+            }
+        }
     }
 
     private static void EnsureConversationAccessColumn(AppDbContext db)
