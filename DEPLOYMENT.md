@@ -68,7 +68,6 @@ Set these repository Actions secrets:
 - `EC2_HOST`: public DNS name or IP of the EC2 host.
 - `EC2_USERNAME`: SSH login for that instance (for example, `ubuntu` or `ec2-user`).
 - `EC2_SSH_PRIVATE_KEY`: private key for that SSH user, including its PEM begin/end lines.
-- `EC2_HOST_FINGERPRINT`: verified SSH host fingerprint in `SHA256:...` format. Obtain it from the instance host key and verify it through a trusted channel before saving it.
 
 Install Docker Engine and the Compose plugin on EC2. Allow inbound SSH from the GitHub runner or use a self-hosted runner with a fixed IP allowed by the instance security group. Allow inbound TCP ports 80 and 443 for Caddy. The instance also needs outbound internet access to download Docker base images and NuGet/npm packages during builds.
 
