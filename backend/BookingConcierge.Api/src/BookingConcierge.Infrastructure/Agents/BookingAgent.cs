@@ -24,6 +24,8 @@ public sealed class BookingAgent(
     public async Task<string> Reply(Company company, Conversation conversation, string message, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
+        var captureContent = bool.TryParse(configuration["Telemetry:Langfuse:CaptureContent"], out var captureSetting)
+            && captureSetting;
         using var agentActivity = BookingTelemetry.ActivitySource.StartActivity("booking.agent.reply", ActivityKind.Internal);
         agentActivity?.SetTag("langfuse.trace.name", "booking-agent-reply");
         agentActivity?.SetTag("langfuse.observation.type", "agent");
@@ -39,14 +41,14 @@ public sealed class BookingAgent(
             List<ChatMessage> history = conversation.Messages
                 .Select(m => new ChatMessage(m.Role == "user" ? ChatRole.User : ChatRole.Assistant, m.Text)).ToList();
             history.Add(new(ChatRole.User, message));
+            if (captureContent)
+                agentActivity?.SetTag("langfuse.observation.input", JsonSerializer.Serialize(history));
 
             using var generationActivity = BookingTelemetry.ActivitySource.StartActivity("openai.chat.completion", ActivityKind.Client);
             generationActivity?.SetTag("langfuse.observation.type", "generation");
             generationActivity?.SetTag("gen_ai.system", "openai");
             generationActivity?.SetTag("gen_ai.request.model", model);
             generationActivity?.SetTag("langfuse.observation.model.name", model);
-            var captureContent = bool.TryParse(configuration["Telemetry:Langfuse:CaptureContent"], out var captureSetting)
-                && captureSetting;
             if (captureContent)
                 generationActivity?.SetTag("langfuse.observation.input", JsonSerializer.Serialize(new { message, history = conversation.Messages }));
 
@@ -55,7 +57,10 @@ public sealed class BookingAgent(
                 throw new BookingException("The agent returned no reply. Please try again.", "empty_agent_response", 502);
 
             if (captureContent)
+            {
+                agentActivity?.SetTag("langfuse.observation.output", JsonSerializer.Serialize(new { text = response.Text }));
                 generationActivity?.SetTag("langfuse.observation.output", JsonSerializer.Serialize(new { text = response.Text }));
+            }
             var estimateToolWasCalled = conversation.Activity.Any(activity => activity.Name == "calculateEstimate");
             agentActivity?.SetTag("booking.estimate_tool_called", estimateToolWasCalled);
             BookingTelemetry.AgentReplies.Add(1);

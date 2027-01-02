@@ -13,7 +13,7 @@ services:
       Telemetry__Langfuse__BaseUrl: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
       Telemetry__Langfuse__ProjectId: ${LANGFUSE_PROJECT_ID:-}
       Telemetry__Langfuse__SecretKey: ${LANGFUSE_SECRET_KEY:-}
-      Telemetry__Langfuse__CaptureContent: ${LANGFUSE_CAPTURE_CONTENT:-false}
+      Telemetry__Langfuse__CaptureContent: "true"
       Seq__ServerUrl: http://seq:5341
     depends_on:
       - seq

@@ -79,14 +79,13 @@ Caddy automatically obtains and renews HTTPS certificates once DNS points `booki
 
 For a public Seq dashboard, sign in to the isolated `seq-public` instance at `https://seq.<DOMAIN_NAME>`, add only synthetic demo events, and build a dashboard from those events. Create a read-only API key there and use Seq�s dashboard share URL with that key. Anyone with the URL/key can query the underlying instance data, so keep only curated synthetic data in this instance. It does not receive application logs and remains empty until demo content is added.
 
-For a public Langfuse report, open one sanitized demo trace in the Langfuse project, use the trace�s More actions menu, and choose **Make Public**. This shares the entire selected trace. Keep `LANGFUSE_CAPTURE_CONTENT=false` unless you intentionally want input/output text recorded. Public trace sharing depends on the Langfuse plan and organization settings. The application publishes traces and evaluation scores but does not automatically make traces public.
+For a public Langfuse report, open one sanitized demo trace in the Langfuse project, use the trace�s More actions menu, and choose **Make Public**. This shares the entire selected trace. Compose enables chat input/output capture, so only share traces with content you intend to publish. Public trace sharing depends on the Langfuse plan and organization settings. The application publishes traces and evaluation scores but does not automatically make traces public.
 
 To send traces and evaluation scores to the US Langfuse project, set these values as GitHub Actions secrets:
 
 - `LANGFUSE_BASE_URL=https://us.cloud.langfuse.com`
 - `LANGFUSE_PROJECT_ID`: the value labelled `LANGFUSE_PUBLIC_KEY` in Langfuse.
 - `LANGFUSE_SECRET_KEY`: the project secret key. Keep it private on EC2.
-- `LANGFUSE_CAPTURE_CONTENT=false` to omit chat input/output text from traces.
 
 The API skips Langfuse export when project ID or secret key is empty. It exports traces over OTLP/HTTP and posts evaluation scores to Langfuse.
 
