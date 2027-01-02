@@ -12,7 +12,11 @@ function renderInline(text: string) {
   );
 }
 
-export function MessageContent({ text, className }: { text: string; className?: string }) {
+export function MessageContent({ text, className, onChoice }: {
+  text: string;
+  className?: string;
+  onChoice?: (choice: string) => void;
+}) {
   const blocks: MessageBlock[] = [];
   let paragraphLines: string[] = [];
   let list: Extract<MessageBlock, { kind: "list" }> | null = null;
@@ -51,11 +55,21 @@ export function MessageContent({ text, className }: { text: string; className?: 
 
   flushParagraph();
   flushList();
+  const hasChoicePrompt = onChoice !== undefined && /\b(?:choose|select)\b.*\b(?:option|following|one|listed|below)\b/i.test(text);
 
   return <div className={className}>
     {blocks.map((block, blockIndex) => block.kind === "paragraph"
       ? <p key={blockIndex}>{block.lines.map((line, lineIndex) => <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{renderInline(line)}</Fragment>)}</p>
-      : block.ordered
+      : hasChoicePrompt
+        ? <div key={blockIndex} role="group" aria-label="Choose an option" className="mt-2 flex flex-wrap gap-2">
+            {block.items.map((item, itemIndex) => {
+              const choice = item.replace(/\*\*/g, "").trim();
+              return <button key={itemIndex} type="button" onClick={() => onChoice(choice)} className="rounded-lg border border-[#d8ded8] bg-white px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:border-forest hover:bg-[#f2f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest">
+                {renderInline(item)}
+              </button>;
+            })}
+          </div>
+        : block.ordered
         ? <ol key={blockIndex}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ol>
         : <ul key={blockIndex}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>)}
   </div>;
