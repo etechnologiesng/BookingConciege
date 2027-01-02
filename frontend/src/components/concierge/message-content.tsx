@@ -40,7 +40,8 @@ export function MessageContent({ text, className }: { text: string; className?: 
       const isOrdered = Boolean(ordered);
       if (list && list.ordered !== isOrdered) flushList();
       list ??= { kind: "list", ordered: isOrdered, items: [] };
-      list.items.push((ordered ?? unordered)![1]);
+      const itemText = ordered?.[1] ?? unordered?.[1];
+      if (itemText !== undefined) list.items.push(itemText);
       continue;
     }
 
