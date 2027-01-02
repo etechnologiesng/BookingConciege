@@ -29,16 +29,22 @@ using Serilog;
 using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Host.UseSerilog((context, logger) => logger
-    .MinimumLevel.Information()
-    .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
-    .Enrich.FromLogContext()
-    .Enrich.WithProperty("Application", "booking-concierge-api")
-    .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
-    .WriteTo.Console()
-    .WriteTo.Seq(
-        context.Configuration["Seq:ServerUrl"] ?? "http://localhost:5341",
-        apiKey: context.Configuration["Seq:ApiKey"]));
+builder.Host.UseSerilog((context, logger) =>
+{
+    var internalSeqUrl = context.Configuration["Seq:ServerUrl"] ?? "http://localhost:5341";
+    var publicSeqUrl = context.Configuration["Seq:PublicServerUrl"];
+    logger.MinimumLevel.Information()
+        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty("Application", "booking-concierge-api")
+        .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
+        .WriteTo.Console()
+        .WriteTo.Seq(internalSeqUrl, apiKey: context.Configuration["Seq:ApiKey"]);
+
+    if (!string.IsNullOrWhiteSpace(publicSeqUrl) &&
+        !string.Equals(publicSeqUrl.TrimEnd('/'), internalSeqUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+        logger.WriteTo.Seq(publicSeqUrl);
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var databasePath = builder.Configuration["Demo:DatabasePath"]

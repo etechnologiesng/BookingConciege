@@ -11,6 +11,7 @@ export function useBookingConcierge() {
   const [chatOpen, setChatOpen] = useState(true);
   const [chatTab, setChatTab] = useState<"chat" | "details">("chat");
   const [actionError, setActionError] = useState("");
+  const [downloadingEstimate, setDownloadingEstimate] = useState(false);
   const queryClient = useQueryClient();
   useEffect(() => {
     const companyId = new URLSearchParams(window.location.search).get("company");
@@ -132,6 +133,30 @@ export function useBookingConcierge() {
     confirmMutation.mutate({ id: current.id, proposalId: current.proposal.id });
   }
 
+  async function downloadEstimate() {
+    if (!current?.estimatePdfUrl || !current.estimate || downloadingEstimate) return;
+    setActionError("");
+    setDownloadingEstimate(true);
+    try {
+      const blob = await api<Blob>(current.estimatePdfUrl, {
+        responseType: "blob",
+        headers: { "X-Conversation-Token": localStorage.getItem(`concierge:${companyId}:access-token`) ?? "" },
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "estimate.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Could not download the estimate. Please try again.");
+    } finally {
+      setDownloadingEstimate(false);
+    }
+  }
+
   function newChat() {
     try {
       localStorage.removeItem(`concierge:${companyId}`);
@@ -180,7 +205,7 @@ export function useBookingConcierge() {
     current, aiReady, healthReady: healthQuery.isSuccess,
     busy, loading, disabled, error,
     draft, setDraft, chatOpen, setChatOpen, chatTab, setChatTab,
-    send, confirm, newChat, retry, openChat, askAboutService, selectCompany,
+    send, confirm, downloadEstimate, downloadingEstimate, newChat, retry, openChat, askAboutService, selectCompany,
   };
 }
 

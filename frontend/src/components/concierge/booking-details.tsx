@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Check, CheckCheck, ReceiptText, Workflow } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, CheckCheck, Download, ReceiptText, Workflow } from "lucide-react";
 import { money, slotLabel, type Company, type Conversation } from "../../lib/api";
 import { darkButton, finePrint } from "../ui/classes";
 
@@ -8,10 +8,12 @@ type BookingDetailsProps = {
   busy: boolean;
   loading: boolean;
   onConfirm: () => void;
+  onDownloadEstimate: () => void;
+  downloadingEstimate: boolean;
   onBackToChat: () => void;
 };
 
-export function BookingDetails({ company, conversation, busy, loading, onConfirm, onBackToChat }: BookingDetailsProps) {
+export function BookingDetails({ company, conversation, busy, loading, onConfirm, onDownloadEstimate, downloadingEstimate, onBackToChat }: BookingDetailsProps) {
   const estimate = conversation?.estimate;
   const booking = conversation?.booking;
   const proposal = conversation?.proposal;
@@ -37,6 +39,9 @@ export function BookingDetails({ company, conversation, busy, loading, onConfirm
           })}</dl>
           <div className="mt-5 space-y-3">{estimate.items.map((item, index) => <div className="flex justify-between gap-3 text-xs text-muted" key={`${item.label}:${index}`}><span>{item.label}</span><span className="shrink-0 text-ink">{money(item.amount)}</span></div>)}</div>
           <div className="mt-5 flex items-end justify-between border-t border-dashed border-line pt-5"><span className="text-xs">Estimated total</span><strong className="text-2xl tracking-tight">{money(estimate.total)}<small className="ml-1 text-[9px] font-normal text-muted">USD</small></strong></div>
+          <button type="button" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-xs font-semibold text-ink hover:bg-sand disabled:cursor-wait disabled:opacity-60" disabled={loading || downloadingEstimate || !conversation?.estimatePdfUrl} onClick={onDownloadEstimate}>
+            <Download size={15} />{downloadingEstimate ? "Preparing PDF..." : "Download estimate PDF"}
+          </button>
           {appointment && <div className="mt-5 flex gap-3 rounded-xl bg-sand p-3"><CalendarDays size={17} className="mt-1 shrink-0" /><div className="text-xs">{slotLabel(appointment.slot)}<p className="mt-1 text-[10px] text-muted">{company?.timeZone}</p></div></div>}
           {booking ? <>
             <p className="mt-5 flex items-center gap-2 text-xs font-medium"><Check size={16} />Saved to the demo schedule</p>

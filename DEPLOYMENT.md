@@ -77,7 +77,7 @@ The workflow passes these GitHub Actions secrets directly to the remote Compose 
 
 Caddy automatically obtains and renews HTTPS certificates once DNS points `bookingconciege.eeny.tech` and `seq.bookingconciege.eeny.tech` to the EC2 public IP and ports 80/443 are reachable. Keep the public IP stable, for example with an Elastic IP.
 
-For a public Seq dashboard, sign in to the isolated `seq-public` instance at `https://seq.<DOMAIN_NAME>`, add only synthetic demo events, and build a dashboard from those events. Create a read-only API key there and use Seq�s dashboard share URL with that key. Anyone with the URL/key can query the underlying instance data, so keep only curated synthetic data in this instance. It does not receive application logs and remains empty until demo content is added.
+The API sends Serilog events to both the private `seq` instance and the public `seq-public` instance. The public Seq UI is at `https://seq.<DOMAIN_NAME>`. Anyone who can access it can view API operational and request logs; do not add secrets or customer content to log messages. Create a read-only API key for dashboards and use Seq�s dashboard share URL with that key.
 
 For a public Langfuse report, open one sanitized demo trace in the Langfuse project, use the trace�s More actions menu, and choose **Make Public**. This shares the entire selected trace. Compose enables chat input/output capture, so only share traces with content you intend to publish. Public trace sharing depends on the Langfuse plan and organization settings. The application publishes traces and evaluation scores but does not automatically make traces public.
 

@@ -25,6 +25,7 @@ export type Conversation = {
   messages: { role: string; text: string }[];
   activity: { name: string; detail: string }[];
   estimate: Estimate | null; proposal: Proposal | null; booking: Booking | null;
+  estimatePdfUrl: string | null;
 };
 export type ConversationSession = { conversation: Conversation; accessToken: string };
 

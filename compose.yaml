@@ -15,6 +15,7 @@ services:
       Telemetry__Langfuse__SecretKey: ${LANGFUSE_SECRET_KEY:-}
       Telemetry__Langfuse__CaptureContent: "true"
       Seq__ServerUrl: http://seq:5341
+      Seq__PublicServerUrl: http://seq-public:5341
     depends_on:
       - seq
     volumes:
