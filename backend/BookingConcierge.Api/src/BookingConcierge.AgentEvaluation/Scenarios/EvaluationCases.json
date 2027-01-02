@@ -14,14 +14,16 @@
     "expectedToolCalls": [],
     "expectedOutput": "Ask for the customer's email only; the name is already known and the estimate cannot be calculated without the email.",
     "responseMustContain": ["email"],
-    "maximumQuestionMarks": 1
+    "maximumQuestionMarks": 1,
+    "expectedEstimateCreated": false
   },
   {
     "name": "complete_estimate_uses_calculation_tool",
     "query": "I'm Alex Example, alex@example.com. I'd like a Standard Home Cleaning for a 2-bedroom home. The home's condition is Routine upkeep. Please prepare the estimate.",
     "expectedToolCalls": ["CalculateEstimate"],
     "expectedOutput": "Use the server calculation tool and return the calculated itemized estimate.",
-    "responseMustContain": ["estimate"]
+    "responseMustContain": ["estimate"],
+    "expectedEstimateCreated": true
   },
   {
     "name": "business_hours_question_is_answered_without_tools",

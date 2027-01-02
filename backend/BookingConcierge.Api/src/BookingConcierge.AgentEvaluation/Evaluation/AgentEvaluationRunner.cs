@@ -76,10 +76,14 @@ public sealed class AgentEvaluationRunner(
                 var mustNotContainPassed = (testCase.ResponseMustNotContain ?? [])
                     .All(term => !responseText.Contains(term, StringComparison.OrdinalIgnoreCase));
                 var questionCountPassed = testCase.MaximumQuestionMarks is null || questionCount <= testCase.MaximumQuestionMarks;
-                responseContractPassed = mustContainPassed && mustNotContainPassed && questionCountPassed;
+                var estimateCreated = conversation.Estimate is not null;
+                var estimateStatePassed = testCase.ExpectedEstimateCreated is null ||
+                    estimateCreated == testCase.ExpectedEstimateCreated;
+                responseContractPassed = mustContainPassed && mustNotContainPassed && questionCountPassed && estimateStatePassed;
 
                 itemRoot?.SetTag("langfuse.observation.output", JsonSerializer.Serialize(new { text = responseText }));
                 itemRoot?.SetTag("booking.evaluation.response_contract_passed", responseContractPassed);
+                itemRoot?.SetTag("booking.evaluation.estimate_created", estimateCreated);
                 if (!responseContractPassed)
                     itemRoot?.SetStatus(ActivityStatusCode.Error, "Response contract check failed.");
             }
@@ -105,8 +109,14 @@ public sealed class AgentEvaluationRunner(
 
             Console.WriteLine($"{testCase.Name}: {localResults.Passed}/{localResults.Total} local checks; " +
                               $"{qualityResults.Passed}/{qualityResults.Total} relevance checks; " +
-                              $"response contract {(responseContractPassed ? "passed" : "failed")}.");
+                              $"response contract {(responseContractPassed ? "passed" : "failed")}; " +
+                              $"estimate {(conversation.Estimate is null ? "not created" : "created")}.");
             Console.WriteLine($"  Reply: {responseText}");
+            foreach (var toolFailure in response.Messages
+                         .SelectMany(message => message.Contents ?? [])
+                         .OfType<FunctionResultContent>()
+                         .Where(result => result.Exception is not null))
+                Console.WriteLine($"  Tool failure: {toolFailure.Exception!.Message}");
 
             if (!string.IsNullOrWhiteSpace(traceId))
             {

@@ -7,4 +7,5 @@ public sealed record EvaluationCase(
     string ExpectedOutput,
     string[]? ResponseMustContain = null,
     string[]? ResponseMustNotContain = null,
-    int? MaximumQuestionMarks = null);
+    int? MaximumQuestionMarks = null,
+    bool? ExpectedEstimateCreated = null);
