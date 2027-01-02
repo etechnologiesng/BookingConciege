@@ -100,6 +100,16 @@ jobs:
           script: |
             set -eu
             cd ~/booking-concierge
+            case "$(uname -m)" in
+              x86_64) BUILDX_ARCH=amd64 ;;
+              aarch64) BUILDX_ARCH=arm64 ;;
+              *) echo "Unsupported EC2 architecture: $(uname -m)" >&2; exit 1 ;;
+            esac
+            BUILDX_VERSION=v0.38.1
+            mkdir -p "$HOME/.docker/cli-plugins"
+            curl -fsSL "https://github.com/docker/buildx/releases/download/${BUILDX_VERSION}/buildx-${BUILDX_VERSION}.linux-${BUILDX_ARCH}" -o "$HOME/.docker/cli-plugins/docker-buildx"
+            chmod +x "$HOME/.docker/cli-plugins/docker-buildx"
+            docker buildx version
             export IMAGE_TAG="${{ github.sha }}"
             docker compose build --pull
             docker compose up -d --remove-orphans

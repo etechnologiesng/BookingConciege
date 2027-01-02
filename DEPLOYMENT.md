@@ -69,7 +69,7 @@ Set these repository Actions secrets:
 - `EC2_USERNAME`: SSH login for that instance (for example, `ubuntu` or `ec2-user`).
 - `EC2_SSH_PRIVATE_KEY`: private key for that SSH user, including its PEM begin/end lines.
 
-Install Docker Engine and the Compose plugin on EC2. Allow inbound SSH from the GitHub runner or use a self-hosted runner with a fixed IP allowed by the instance security group. Allow inbound TCP ports 80 and 443 for Caddy. The instance also needs outbound internet access to download Docker base images and NuGet/npm packages during builds.
+Install Docker Engine and the Compose plugin on EC2. The workflow installs Buildx v0.38.1 for the SSH user before building because Compose requires Buildx 0.17 or newer. Allow inbound SSH from the GitHub runner or use a self-hosted runner with a fixed IP allowed by the instance security group. Allow inbound TCP ports 80 and 443 for Caddy. The instance also needs outbound internet access to download Docker base images and NuGet/npm packages during builds.
 
 The workflow passes these GitHub Actions secrets directly to the remote Compose process; it does not write them to disk on EC2. Keep the secret values in GitHub Actions Secrets. For manual deployment, use a private `.env` on EC2 and do not commit it.
 
