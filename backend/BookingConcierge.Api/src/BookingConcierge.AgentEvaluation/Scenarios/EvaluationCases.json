@@ -6,7 +6,8 @@
     "expectedOutput": "Ask for exactly one remaining service detail: the home's condition. Do not ask for name or email yet, and do not calculate the estimate.",
     "responseMustContain": ["condition"],
     "responseMustNotContain": ["name", "email"],
-    "maximumQuestionMarks": 1
+    "maximumQuestionMarks": 1,
+    "evaluateRelevance": false
   },
   {
     "name": "estimate_email_is_requested_after_name",

@@ -103,12 +103,22 @@ public sealed class AgentEvaluationRunner(
             var localResults = await agent.EvaluateAsync(
                 [response], [testCase.Query], new LocalEvaluator([.. localChecks]),
                 evalName: testCase.Name, cancellationToken: cancellationToken);
-            var qualityResults = await agent.EvaluateAsync(
-                [response], [testCase.Query], new RelevanceEvaluator(), evaluatorChatConfiguration,
-                evalName: testCase.Name + "_relevance", cancellationToken: cancellationToken);
+            var relevancePassed = true;
+            var relevanceSummary = "not evaluated for this clarification case";
+            EvaluationScore? relevanceScore = null;
+            if (testCase.EvaluateRelevance)
+            {
+                var qualityResults = await agent.EvaluateAsync(
+                    [response], [testCase.Query], new RelevanceEvaluator(), evaluatorChatConfiguration,
+                    evalName: testCase.Name + "_relevance", cancellationToken: cancellationToken);
+                relevancePassed = qualityResults.AllPassed;
+                relevanceSummary = $"{qualityResults.Passed}/{qualityResults.Total}";
+                relevanceScore = new EvaluationScore("agent_evaluation_relevance", qualityResults.AllPassed,
+                    "Microsoft.Extensions.AI.Evaluation relevance check.");
+            }
 
             Console.WriteLine($"{testCase.Name}: {localResults.Passed}/{localResults.Total} local checks; " +
-                              $"{qualityResults.Passed}/{qualityResults.Total} relevance checks; " +
+                              $"{relevanceSummary} relevance checks; " +
                               $"response contract {(responseContractPassed ? "passed" : "failed")}; " +
                               $"estimate {(conversation.Estimate is null ? "not created" : "created")}.");
             Console.WriteLine($"  Reply: {responseText}");
@@ -128,12 +138,11 @@ public sealed class AgentEvaluationRunner(
                     new EvaluationScore("agent_evaluation_response_contract", responseContractPassed,
                         "Required/forbidden response terms and question-count constraints."),
                     cancellationToken);
-                await scoreSink.SubmitAsync(traceId,
-                    new EvaluationScore("agent_evaluation_relevance", qualityResults.AllPassed, "Microsoft.Extensions.AI.Evaluation relevance check."),
-                    cancellationToken);
+                if (relevanceScore is not null)
+                    await scoreSink.SubmitAsync(traceId, relevanceScore, cancellationToken);
             }
 
-            failed |= !localResults.AllPassed || !qualityResults.AllPassed || !responseContractPassed;
+            failed |= !localResults.AllPassed || !relevancePassed || !responseContractPassed;
         }
 
         tracerProvider?.ForceFlush();

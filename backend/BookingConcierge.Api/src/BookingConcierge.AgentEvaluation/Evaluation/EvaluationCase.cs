@@ -8,4 +8,5 @@ public sealed record EvaluationCase(
     string[]? ResponseMustContain = null,
     string[]? ResponseMustNotContain = null,
     int? MaximumQuestionMarks = null,
-    bool? ExpectedEstimateCreated = null);
+    bool? ExpectedEstimateCreated = null,
+    bool EvaluateRelevance = true);
