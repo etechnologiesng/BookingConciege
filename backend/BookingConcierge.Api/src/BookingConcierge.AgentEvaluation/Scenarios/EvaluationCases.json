@@ -10,7 +10,7 @@
   },
   {
     "name": "estimate_email_is_requested_after_name",
-    "query": "I'm Alex Example. I'd like a Standard Home Cleaning for a 2-bedroom home in routine condition.",
+    "query": "I'm Alex Example. I'd like a Standard Home Cleaning for a 2-bedroom home. The home's condition is Routine upkeep.",
     "expectedToolCalls": [],
     "expectedOutput": "Ask for the customer's email only; the name is already known and the estimate cannot be calculated without the email.",
     "responseMustContain": ["email"],
@@ -18,7 +18,7 @@
   },
   {
     "name": "complete_estimate_uses_calculation_tool",
-    "query": "I'm Alex Example, alex@example.com. I'd like a Standard Home Cleaning for a 2-bedroom home in routine condition. Please prepare the estimate.",
+    "query": "I'm Alex Example, alex@example.com. I'd like a Standard Home Cleaning for a 2-bedroom home. The home's condition is Routine upkeep. Please prepare the estimate.",
     "expectedToolCalls": ["CalculateEstimate"],
     "expectedOutput": "Use the server calculation tool and return the calculated itemized estimate.",
     "responseMustContain": ["estimate"]
