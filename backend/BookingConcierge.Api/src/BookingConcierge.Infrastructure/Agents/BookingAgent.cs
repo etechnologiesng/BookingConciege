@@ -103,6 +103,7 @@ public sealed class BookingAgent(
         var customerEmailIsKnown = !string.IsNullOrWhiteSpace(conversation.Estimate?.CustomerEmail) ||
             conversation.Messages.Any(item => item.Role == "user" && ContainsEmailAddress(item.Text)) ||
             ContainsEmailAddress(currentMessage ?? string.Empty);
+        var estimateExists = conversation.Estimate is not null;
         var instructions = $"""
             You are the friendly booking concierge for {company.Name}, a fictional service company.
             This is a demo. Never request payment, phone number, or a real address. You may ask for the customer's name and email to prepare an estimate.
@@ -133,8 +134,11 @@ public sealed class BookingAgent(
         var availableTools = new List<AITool>();
         if (customerEmailIsKnown)
             availableTools.Add(AIFunctionFactory.Create(tools.CalculateEstimate));
-        availableTools.Add(AIFunctionFactory.Create(tools.GetAvailableSlots));
-        availableTools.Add(AIFunctionFactory.Create(tools.RequestBookingConfirmation));
+        if (estimateExists)
+        {
+            availableTools.Add(AIFunctionFactory.Create(tools.GetAvailableSlots));
+            availableTools.Add(AIFunctionFactory.Create(tools.RequestBookingConfirmation));
+        }
         return new OpenAIClient(key)
             .GetChatClient(model)
             .AsIChatClient()
