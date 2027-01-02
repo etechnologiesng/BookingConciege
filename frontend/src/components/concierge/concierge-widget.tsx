@@ -5,6 +5,7 @@ import { type BookingConciergeState } from "../../hooks/use-booking-concierge";
 import { money } from "../../lib/api";
 import { BookingDetails } from "./booking-details";
 import styles from "./concierge-widget.module.css";
+import { MessageContent } from "./message-content";
 
 const viewButton = "rounded-lg px-[9px] py-[7px] text-[11px]";
 const widgetNotice = "flex max-h-[125px] shrink-0 items-center gap-2 overflow-y-auto border-b px-4 py-2.5 text-[10px] leading-[1.6]";
@@ -58,7 +59,7 @@ export function ConciergeWidget({ concierge }: { concierge: BookingConciergeStat
           {loading && <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted"><LoaderCircle className="motion-safe:animate-spin" size={17} />Loading your conversation...</div>}
           {current?.messages.map((message, index) => <div className={`mb-6 flex items-start gap-2.5 ${message.role === "assistant" ? "" : styles.user}`} key={`${current.id}:${index}`}>
             {message.role === "assistant" && <Image src="/images/concierge-avatar.svg" alt="" width={28} height={28} className="size-7 shrink-0 rounded-full" />}
-            <div className="min-w-0 max-w-[88%]"><p className="mb-1.5 text-[10px] text-muted">{message.role === "assistant" ? "AI concierge" : "You"}</p><div className={styles.bubble}>{message.text}</div></div>
+            <div className="min-w-0 max-w-[88%]"><p className="mb-1.5 text-[10px] text-muted">{message.role === "assistant" ? "AI concierge" : "You"}</p><MessageContent className={styles.bubble} text={message.text} /></div>
           </div>)}
           {current && current.messages.length <= 1 && <div className="my-5"><p className="mb-3 text-xs text-muted">A few easy places to start:</p><div className="flex flex-wrap gap-2">{prompts.map(({ icon: Icon, title, text }) => <button key={title} disabled={disabled} onClick={() => send(text)} className="inline-flex items-center gap-[7px] rounded-[10px] border border-line bg-white px-3 py-2.5 text-[11px] font-medium motion-safe:transition-transform motion-safe:duration-250 motion-safe:ease-[ease] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:-translate-y-0.5"><Icon size={13} />{title}</button>)}</div></div>}
           {busy && <div className="flex items-center gap-2 py-2 text-xs text-muted"><LoaderCircle size={14} className="motion-safe:animate-spin" />Your concierge is working...</div>}

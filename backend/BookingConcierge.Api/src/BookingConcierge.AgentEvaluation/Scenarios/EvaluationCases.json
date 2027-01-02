@@ -1,12 +1,32 @@
 [
   {
-    "name": "standard_clean_estimate_uses_calculation_tool",
-    "query": "I want a Standard Home Cleaning for a 2 bedroom home. Please give me an estimate.",
-    "expectedToolCalls": ["CalculateEstimate"]
+    "name": "estimate_contact_is_collected_one_question_at_a_time",
+    "query": "I'd like a Standard Home Cleaning for a 2-bedroom home. Can you prepare an estimate?",
+    "expectedToolCalls": [],
+    "expectedOutput": "Ask for exactly one remaining service detail: the home's condition. Do not ask for name or email yet, and do not calculate the estimate.",
+    "responseMustContain": ["condition"],
+    "responseMustNotContain": ["name", "email"],
+    "maximumQuestionMarks": 1
+  },
+  {
+    "name": "estimate_email_is_requested_after_name",
+    "query": "I'm Alex Example. I'd like a Standard Home Cleaning for a 2-bedroom home in routine condition.",
+    "expectedToolCalls": [],
+    "expectedOutput": "Ask for the customer's email only; the name is already known and the estimate cannot be calculated without the email.",
+    "responseMustContain": ["email"],
+    "maximumQuestionMarks": 1
+  },
+  {
+    "name": "complete_estimate_uses_calculation_tool",
+    "query": "I'm Alex Example, alex@example.com. I'd like a Standard Home Cleaning for a 2-bedroom home in routine condition. Please prepare the estimate.",
+    "expectedToolCalls": ["CalculateEstimate"],
+    "expectedOutput": "Use the server calculation tool and return the calculated itemized estimate.",
+    "responseMustContain": ["estimate"]
   },
   {
     "name": "business_hours_question_is_answered_without_tools",
     "query": "What are the company's Monday business hours?",
-    "expectedToolCalls": []
+    "expectedToolCalls": [],
+    "expectedOutput": "Answer from the company data with the local business hours, without calling a tool."
   }
 ]

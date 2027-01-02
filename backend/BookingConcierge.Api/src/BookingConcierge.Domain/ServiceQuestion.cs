@@ -8,4 +8,6 @@ public sealed record ServiceQuestion(
     decimal? Min,
     decimal? Max,
     decimal PricePerUnit,
-    ServiceOption[] Options);
+    ServiceOption[] Options,
+    decimal IncludedUnits = 0,
+    string? AdjustmentMultiplierQuestionId = null);

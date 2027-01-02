@@ -1,17 +1,26 @@
+using System.Diagnostics;
+using System.Text.Json;
+using BookingConcierge.AgentEvaluation.Infrastructure;
+using BookingConcierge.Application;
+using BookingConcierge.Application.Monitoring;
 using BookingConcierge.Domain;
-using BookingConcierge.Infrastructure;
 using BookingConcierge.Infrastructure.Agents;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.AI.Evaluation;
 using Microsoft.Extensions.AI.Evaluation.Quality;
+using OpenTelemetry.Trace;
 
 namespace BookingConcierge.AgentEvaluation.Evaluation;
 
 public sealed class AgentEvaluationRunner(
     BookingAgent agentFactory,
     ChatConfiguration evaluatorChatConfiguration,
-    Func<Company> companyFactory)
+    Func<Company> companyFactory,
+    string? datasetId,
+    string experimentId,
+    ITraceEvaluationSink scoreSink,
+    TracerProvider? tracerProvider)
 {
     public async Task<int> RunAsync(IReadOnlyCollection<EvaluationCase> cases, CancellationToken cancellationToken = default)
     {
@@ -24,7 +33,56 @@ public sealed class AgentEvaluationRunner(
             var company = companyFactory();
             var conversation = new Conversation { CompanyId = company.Id };
             AIAgent agent = agentFactory.CreateAgent(company, conversation);
-            var response = await agent.RunAsync(testCase.Query, cancellationToken: cancellationToken);
+            var expectedOutput = JsonSerializer.Serialize(new { behavior = testCase.ExpectedOutput });
+            var itemId = $"booking-concierge-{testCase.Name}";
+            string? traceId;
+            string responseText;
+            AgentResponse response;
+            var responseContractPassed = true;
+
+            using (var itemRoot = EvaluationTelemetry.ActivitySource.StartActivity(
+                       "agent-evaluation-item", ActivityKind.Internal, default(ActivityContext)))
+            {
+                traceId = itemRoot?.TraceId.ToHexString();
+                if (itemRoot is not null)
+                {
+                    itemRoot.SetTag("langfuse.observation.input", JsonSerializer.Serialize(new { query = testCase.Query }));
+                    itemRoot.SetTag("langfuse.experiment.item.expected_output", expectedOutput);
+                    itemRoot.SetTag("langfuse.experiment.item.id", itemId);
+                    itemRoot.SetTag("langfuse.experiment.item.root_observation_id", itemRoot.SpanId.ToHexString());
+                    itemRoot.SetTag("langfuse.experiment.item.metadata.case_name", testCase.Name);
+                    itemRoot.SetTag("langfuse.experiment.item.metadata.expected_tool_calls", JsonSerializer.Serialize(testCase.ExpectedToolCalls));
+                    itemRoot.AddBaggage("langfuse.experiment.id", experimentId);
+                    itemRoot.AddBaggage("langfuse.experiment.name", $"booking-concierge-ci-{experimentId}");
+                    itemRoot.AddBaggage("langfuse.experiment.dataset.id", datasetId ?? "booking-concierge-local-regression");
+                    itemRoot.AddBaggage("langfuse.environment", "experiment");
+                    itemRoot.SetTag("langfuse.experiment.id", experimentId);
+                    itemRoot.SetTag("langfuse.experiment.name", $"booking-concierge-ci-{experimentId}");
+                    itemRoot.SetTag("langfuse.experiment.dataset.id", datasetId ?? "booking-concierge-local-regression");
+                    itemRoot.SetTag("langfuse.environment", "experiment");
+                    itemRoot.AddBaggage("langfuse.experiment.item.id", itemId);
+                    itemRoot.AddBaggage("langfuse.experiment.item.root_observation_id", itemRoot.SpanId.ToHexString());
+                }
+
+                using var agentActivity = BookingTelemetry.ActivitySource.StartActivity("booking.agent.reply", ActivityKind.Internal);
+                agentActivity?.SetTag("langfuse.observation.type", "agent");
+                agentActivity?.SetTag("langfuse.trace.name", "booking-agent-evaluation");
+                agentActivity?.SetTag("booking.evaluation.case", testCase.Name);
+                response = await agent.RunAsync(testCase.Query, cancellationToken: cancellationToken);
+                responseText = response.Text ?? string.Empty;
+                var questionCount = responseText.Count(character => character == '?');
+                var mustContainPassed = (testCase.ResponseMustContain ?? [])
+                    .All(term => responseText.Contains(term, StringComparison.OrdinalIgnoreCase));
+                var mustNotContainPassed = (testCase.ResponseMustNotContain ?? [])
+                    .All(term => !responseText.Contains(term, StringComparison.OrdinalIgnoreCase));
+                var questionCountPassed = testCase.MaximumQuestionMarks is null || questionCount <= testCase.MaximumQuestionMarks;
+                responseContractPassed = mustContainPassed && mustNotContainPassed && questionCountPassed;
+
+                itemRoot?.SetTag("langfuse.observation.output", JsonSerializer.Serialize(new { text = responseText }));
+                itemRoot?.SetTag("booking.evaluation.response_contract_passed", responseContractPassed);
+                if (!responseContractPassed)
+                    itemRoot?.SetStatus(ActivityStatusCode.Error, "Response contract check failed.");
+            }
 
             var localChecks = new List<EvalCheck> { EvalChecks.NonEmpty() };
             if (testCase.ExpectedToolCalls.Length == 0)
@@ -45,11 +103,30 @@ public sealed class AgentEvaluationRunner(
                 [response], [testCase.Query], new RelevanceEvaluator(), evaluatorChatConfiguration,
                 evalName: testCase.Name + "_relevance", cancellationToken: cancellationToken);
 
-            Console.WriteLine($"{testCase.Name}: {localResults.Passed}/{localResults.Total} local checks; {qualityResults.Passed}/{qualityResults.Total} relevance checks.");
-            Console.WriteLine($"  Reply: {response.Text}");
-            failed |= !localResults.AllPassed || !qualityResults.AllPassed;
+            Console.WriteLine($"{testCase.Name}: {localResults.Passed}/{localResults.Total} local checks; " +
+                              $"{qualityResults.Passed}/{qualityResults.Total} relevance checks; " +
+                              $"response contract {(responseContractPassed ? "passed" : "failed")}.");
+            Console.WriteLine($"  Reply: {responseText}");
+
+            if (!string.IsNullOrWhiteSpace(traceId))
+            {
+                tracerProvider?.ForceFlush();
+                await scoreSink.SubmitAsync(traceId,
+                    new EvaluationScore("agent_evaluation_local_checks", localResults.AllPassed, "Deterministic tool and non-empty checks."),
+                    cancellationToken);
+                await scoreSink.SubmitAsync(traceId,
+                    new EvaluationScore("agent_evaluation_response_contract", responseContractPassed,
+                        "Required/forbidden response terms and question-count constraints."),
+                    cancellationToken);
+                await scoreSink.SubmitAsync(traceId,
+                    new EvaluationScore("agent_evaluation_relevance", qualityResults.AllPassed, "Microsoft.Extensions.AI.Evaluation relevance check."),
+                    cancellationToken);
+            }
+
+            failed |= !localResults.AllPassed || !qualityResults.AllPassed || !responseContractPassed;
         }
 
+        tracerProvider?.ForceFlush();
         return failed ? 1 : 0;
     }
 }

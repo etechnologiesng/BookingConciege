@@ -39,21 +39,21 @@ public static class DemoCompanySeedData
             [
                 new(Guid.CreateVersion7(), "Bath & brush",
                     "A bath, blow dry, brush out, and ear cleaning for dogs.", 35, 60,
-                    GroomingQuestions(),
+                    GroomingQuestions(35, includeCoat: true),
                     [
                         new("What is included in a bath and brush?", "The service includes a bath, blow dry, brush out, and ear cleaning."),
                         new("Can I add a nail trim?", "Nail trims are available as a separate service in this catalog.")
                     ]),
                 new(Guid.CreateVersion7(), "Full groom",
                     "A bath and brush with a haircut shaped to your dog's coat and your requested style.", 60, 120,
-                    GroomingQuestions(),
+                    GroomingQuestions(60, includeCoat: true),
                     [
                         new("Can I request a specific haircut?", "Yes. Please describe the style to the groomer at drop-off."),
                         new("How long will grooming take?", "Timing depends on your dog's size, coat, and the requested style. The listed duration is an estimate.")
                     ]),
                 new(Guid.CreateVersion7(), "Nail trim",
                     "A careful nail trim for dogs.", 18, 30,
-                    GroomingQuestions(),
+                    GroomingQuestions(18),
                     [new("Can I book only a nail trim?", "Yes. Nail trim is available as its own service.")])
             ]),
         new(Guid.CreateVersion7(), "Tidy & Co.", "A fresh home. A little more you-time.",
@@ -67,7 +67,7 @@ public static class DemoCompanySeedData
         [
             new(Guid.CreateVersion7(), "Standard clean",
                 "Routine maintenance cleaning for lived-in homes, including common surfaces, floors, kitchens, and bathrooms.", 65, 120,
-                CleaningQuestions(20, 25),
+                CleaningQuestions(20, 25, deep: false),
                 [
                     new("What does a standard clean include?", "It covers routine cleaning of common surfaces, floors, the kitchen, and bathrooms."),
                     new("Do I need to provide cleaning supplies?", "Standard cleaning supplies and equipment are brought by the team. Please ask in advance about a specific product or surface requirement."),
@@ -75,7 +75,7 @@ public static class DemoCompanySeedData
                 ]),
             new(Guid.CreateVersion7(), "Deep clean",
                 "A more detailed cleaning for buildup and less frequently cleaned areas, in addition to routine cleaning tasks.", 110, 180,
-                CleaningQuestions(30, 40),
+                CleaningQuestions(30, 40, deep: true),
                 [
                     new("How is a deep clean different?", "A deep clean adds detailed scrubbing and attention to buildup and less frequently cleaned areas."),
                     new("Does a deep clean include inside the oven or refrigerator?", "Inside appliances are not automatically included. Please confirm that task before booking."),
@@ -93,7 +93,7 @@ public static class DemoCompanySeedData
         [
             new(Guid.CreateVersion7(), "Standard clean",
                 "Everyday residential cleaning focused on maintaining kitchens, bathrooms, floors, and reachable surfaces.", 85, 120,
-                CleaningQuestions(25, 30),
+                CleaningQuestions(25, 30, deep: false),
                 [
                     new("What is covered in a standard clean?", "Kitchen and bathroom cleaning, floors, and reachable common surfaces are included."),
                     new("Do you bring supplies?", "The team brings standard supplies. Please check with the company before the appointment if a particular product is required."),
@@ -101,7 +101,7 @@ public static class DemoCompanySeedData
                 ]),
             new(Guid.CreateVersion7(), "Deep clean",
                 "A detailed residential cleaning visit that adds extra attention to buildup and hard-to-reach or infrequently cleaned areas.", 140, 180,
-                CleaningQuestions(35, 45),
+                CleaningQuestions(35, 45, deep: true),
                 [
                     new("What extra work is part of a deep clean?", "It adds detailed scrubbing and attention to buildup and less frequently cleaned areas."),
                     new("Are inside cabinets or appliances included?", "Those areas are not automatically included. Confirm the requested task with the company before booking."),
@@ -119,21 +119,21 @@ public static class DemoCompanySeedData
             [
                 new(Guid.CreateVersion7(), "Interior refresh",
                     "Vacuuming, wipe-down of interior surfaces, and cleaning of interior glass.", 75, 90,
-                    VehicleQuestions(),
+                    VehicleQuestions("interior"),
                     [
                         new("Is stain removal included?", "Standard interior refresh covers routine cleaning. Heavy stain removal needs a separate review."),
                         new("Do you come to my location?", "This is a mobile service in the listed Austin service area.")
                     ]),
                 new(Guid.CreateVersion7(), "Exterior wash and wax",
                     "A hand wash, exterior glass cleaning, and a protective wax finish.", 85, 90,
-                    VehicleQuestions(),
+                    VehicleQuestions("exterior"),
                     [
                         new("Can this be done at my home?", "Yes, the service is mobile within the listed area. The vehicle needs to be accessible."),
                         new("Is paint correction included?", "Paint correction is not listed in this service. Ask the detailer before booking if you need it.")
                     ]),
                 new(Guid.CreateVersion7(), "Complete detail",
                     "A detailed interior and exterior clean for a refreshed vehicle inside and out.", 145, 180,
-                    VehicleQuestions(),
+                    VehicleQuestions("complete"),
                     [
                         new("Does a complete detail include pet hair removal?", "Excessive pet hair may need a separate review before work begins."),
                         new("How long does it take?", "The listed duration is an estimate and can vary with vehicle size and condition.")
@@ -150,21 +150,21 @@ public static class DemoCompanySeedData
             [
                 new(Guid.CreateVersion7(), "Lawn mowing and edging",
                     "A routine cut with edging along walkways and driveway borders.", 45, 60,
-                    YardQuestions(),
+                    YardQuestions("mowing"),
                     [
                         new("Do you edge the driveway?", "Yes. Routine edging along walkways and driveway borders is included."),
                         new("Do I need to be home?", "You do not need to be home if the team can access the yard safely.")
                     ]),
                 new(Guid.CreateVersion7(), "Seasonal yard cleanup",
                     "Leaf and light yard-debris cleanup with a tidy-up of garden beds.", 90, 120,
-                    YardQuestions(),
+                    YardQuestions("cleanup"),
                     [
                         new("Is debris hauling included?", "Hauling is not automatically included. Please ask the team about disposal before booking."),
                         new("Can you work around pets?", "Please keep pets indoors while the team is working in the yard.")
                     ]),
                 new(Guid.CreateVersion7(), "Shrub trimming",
                     "A shaping trim for accessible shrubs around the home.", 55, 75,
-                    YardQuestions(),
+                    YardQuestions("shrubs"),
                     [
                         new("Do you remove large branches?", "Large branch removal is not listed in this service and needs a separate review."),
                         new("Can I request a specific shape?", "Please share your preferences with the team before work begins.")
@@ -176,33 +176,83 @@ public static class DemoCompanySeedData
         .Where(company => company.Name is "Paws & Polish Grooming" or "North Loop Mobile Auto Detail" or "Green Thumb Yard Care")
         .ToArray();
 
-    private static ServiceQuestion[] GroomingQuestions() =>
+    private static ServiceQuestion[] GroomingQuestions(decimal additionalDogRate, bool includeCoat = false) =>
     [
-        new("size", "What size is your dog?", "select", true, null, null, 0,
+        new("dog-count", "How many dogs are being booked? (base price includes one)", "number", true, 1, 6, additionalDogRate, [], 1),
+        new("size", "What size are the dogs?", "select", true, null, null, 0,
             [
                 new("small", "Small", 0),
                 new("medium", "Medium", 15),
                 new("large", "Large", 30),
                 new("extra-large", "Extra large", 45)
-            ])
+            ], 0, "dog-count"),
+        .. (includeCoat ? new ServiceQuestion[]
+        {
+            new("coat-condition", "How would you describe the coat condition?", "select", true, null, null, 0,
+                [new("maintained", "Maintained", 0), new("tangled", "Tangled", 15), new("severely-matted", "Severely matted", 25)]),
+            new("nail-trim-addon", "Add a nail trim for each dog?", "select", true, null, null, 0,
+                [new("no", "No", 0), new("yes", "Yes (+$18 per dog)", 18)], 0, "dog-count")
+        } : [])
     ];
 
-    private static ServiceQuestion[] CleaningQuestions(decimal bedroomRate, decimal bathroomRate) =>
+    private static ServiceQuestion[] CleaningQuestions(decimal bedroomRate, decimal bathroomRate, bool deep) =>
     [
         new("bedrooms", "How many bedrooms? (Studio means 0)", "number", true, 0, 6, bedroomRate, []),
-        new("bathrooms", "How many bathrooms?", "number", true, 1, 6, bathroomRate, [])
+        new("bathrooms", "How many bathrooms?", "number", true, 1, 6, bathroomRate, []),
+        new("home-condition", "How much buildup should the team expect?", "select", true, null, null, 0,
+            deep
+                ? [new("light", "Light", 0), new("typical", "Typical", 15), new("heavy", "Heavy", 35)]
+                : [new("light", "Light", 0), new("typical", "Typical", 0), new("heavy", "Heavy (consider a deep clean)", 35)]),
+        new("pets", "Are pets regularly in the home?", "select", true, null, null, 0,
+            [new("no", "No", 0), new("yes", "Yes", 10)]),
+        new("inside-oven", "Add inside-oven cleaning?", "select", true, null, null, 0,
+            [new("no", "No", 0), new("yes", "Yes (+$25)", 25)]),
+        new("inside-refrigerator", "Add inside-refrigerator cleaning?", "select", true, null, null, 0,
+            [new("no", "No", 0), new("yes", "Yes (+$30)", 30)])
     ];
 
-    private static ServiceQuestion[] VehicleQuestions() =>
+    private static ServiceQuestion[] VehicleQuestions(string serviceKind) =>
     [
         new("vehicle-size", "What size is the vehicle?", "select", true, null, null, 0,
-            [new("compact", "Compact", 0), new("midsize", "Midsize", 20), new("suv", "SUV", 35), new("truck", "Truck", 45)])
+            [new("compact", "Compact", 0), new("midsize", "Midsize", 20), new("suv", "SUV", 35), new("truck", "Truck", 45)]),
+        new("condition", "How would you describe the vehicle's condition?", "select", true, null, null, 0,
+            [new("light", "Light dirt", 0), new("typical", "Typical use", 10), new("heavy", "Heavy soil or stains", 35)]),
+        .. (serviceKind is "interior" or "complete" ? new ServiceQuestion[]
+        {
+            new("pet-hair", "Is there pet hair inside the vehicle?", "select", true, null, null, 0,
+                [new("no", "No", 0), new("some", "Some", 15), new("heavy", "Heavy", 30)]),
+            new("seat-shampoo", "Add fabric-seat shampoo?", "select", true, null, null, 0,
+                [new("no", "No", 0), new("yes", "Yes (+$40)", 40)])
+        } : []),
+        .. (serviceKind is "exterior" or "complete" ? new ServiceQuestion[]
+        {
+            new("tire-dressing", "Add tire dressing?", "select", true, null, null, 0,
+                [new("no", "No", 0), new("yes", "Yes (+$15)", 15)])
+        } : [])
     ];
 
-    private static ServiceQuestion[] YardQuestions() =>
+    private static ServiceQuestion[] YardQuestions(string serviceKind) =>
     [
         new("yard-size", "About how many square feet is the yard?", "number", true, 500, 20000, 0.01m, []),
         new("condition", "How would you describe the yard condition?", "select", true, null, null, 0,
-            [new("routine", "Routine upkeep", 0), new("overgrown", "Overgrown", 35)])
+            [new("routine", "Routine upkeep", 0), new("overgrown", "Overgrown", 35)]),
+        .. (serviceKind == "mowing" ? new ServiceQuestion[]
+        {
+            new("grass-height", "How tall is the grass?", "select", true, null, null, 0,
+                [new("normal", "Normal mowing height", 0), new("tall", "Tall grass", 25)]),
+            new("clipping-bagging", "Should grass clippings be bagged?", "select", true, null, null, 0,
+                [new("no", "No", 0), new("yes", "Yes (+$20)", 20)])
+        } : serviceKind == "cleanup" ? new ServiceQuestion[]
+        {
+            new("leaf-volume", "How much leaf or light debris is present?", "select", true, null, null, 0,
+                [new("light", "Light", 0), new("moderate", "Moderate", 25), new("heavy", "Heavy", 50)]),
+            new("debris-haul-away", "Add debris haul-away?", "select", true, null, null, 0,
+                [new("no", "No", 0), new("yes", "Yes (+$35)", 35)])
+        } : new ServiceQuestion[]
+        {
+            new("shrub-count", "How many shrubs need trimming?", "number", true, 1, 30, 8, [], 1),
+            new("shrub-debris-haul", "Add haul-away for the trimmed branches?", "select", true, null, null, 0,
+                [new("no", "No", 0), new("yes", "Yes (+$20)", 20)])
+        })
     ];
 }

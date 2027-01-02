@@ -17,16 +17,31 @@ public static class EstimateCalculator
             {
                 var value = decimal.Parse(answer, System.Globalization.NumberStyles.Number,
                     System.Globalization.CultureInfo.InvariantCulture);
-                items.Add(new($"{answer} × {question.Id}", value * question.PricePerUnit));
+                var billableUnits = Math.Max(0, value - question.IncludedUnits);
+                var amount = billableUnits * question.PricePerUnit;
+                var charge = question.PricePerUnit > 0
+                    ? $" ({billableUnits:0.##} x ${question.PricePerUnit:0.00})"
+                    : string.Empty;
+                items.Add(new($"{question.Prompt}: {answer}{charge}", amount));
             }
             else if (question.Type == "select")
             {
                 var option = question.Options.Single(item => item.Value.Equals(answer, StringComparison.OrdinalIgnoreCase));
-                items.Add(new($"{question.Id}: {option.Label}", option.PriceAdjustment));
+                var multiplier = question.AdjustmentMultiplierQuestionId is not null &&
+                    input.Answers.TryGetValue(question.AdjustmentMultiplierQuestionId, out var multiplierAnswer) &&
+                    decimal.TryParse(multiplierAnswer, System.Globalization.NumberStyles.Number,
+                        System.Globalization.CultureInfo.InvariantCulture, out var parsedMultiplier)
+                    ? parsedMultiplier
+                    : 1m;
+                var adjustment = option.PriceAdjustment * multiplier;
+                var multiplierText = multiplier != 1 && option.PriceAdjustment != 0
+                    ? $" ({multiplier:0.##} x ${option.PriceAdjustment:0.00})"
+                    : string.Empty;
+                items.Add(new($"{question.Prompt}: {option.Label}{multiplierText}", adjustment));
             }
             else
             {
-                items.Add(new($"{question.Id}: {answer}", 0));
+                items.Add(new($"{question.Prompt}: {answer}", 0));
             }
         }
 

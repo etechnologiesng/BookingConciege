@@ -1,5 +1,11 @@
 .widget { width: 400px; max-width: calc(100% - 32px); height: min(660px, calc(100dvh - 110px)); }
-.bubble { padding: 11px 13px; background: var(--color-paper); border: 1px solid #eeeee7; border-radius: 0 14px 14px; font-size: 12px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble { padding: 12px 14px; background: var(--color-paper); border: 1px solid #eeeee7; border-radius: 0 14px 14px; font-size: 14px; line-height: 1.65; white-space: normal; overflow-wrap: anywhere; }
+.bubble p + p, .bubble p + ul, .bubble p + ol, .bubble ul + p, .bubble ol + p { margin-top: 0.65em; }
+.bubble ul, .bubble ol { margin: 0.5em 0; padding-left: 1.35em; }
+.bubble ul { list-style: disc; }
+.bubble ol { list-style: decimal; }
+.bubble li + li { margin-top: 0.2em; }
+.bubble strong { font-weight: 650; }
 .user { justify-content: flex-end; }
 .user .bubble { color: white; background: var(--color-forest); border-color: var(--color-forest); border-radius: 14px 0 14px 14px; }
 .user p { text-align: right; }

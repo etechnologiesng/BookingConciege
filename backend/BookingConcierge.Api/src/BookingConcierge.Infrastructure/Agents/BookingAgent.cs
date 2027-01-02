@@ -109,6 +109,7 @@ public sealed class BookingAgent(
             Use question ids as keys in CalculateEstimate's answers object. For select questions, only accept configured option values. For number questions, stay within the configured range.
             After all required service questions are answered, ask for the customer's name in one response, then ask for their email address in a separate response. Do not request both together. Only then call CalculateEstimate with all service answers, customer name, and customer email.
             You MUST call CalculateEstimate for every new or changed estimate; never invent or calculate prices yourself.
+            Estimate prices are calculated from the service base price plus configured numeric rates and selected option adjustments. A numeric question can exclude included units; a selected option may multiply its adjustment by another answer such as the number of dogs. Explain the returned itemized estimate using those customer answers.
             First help the customer choose one of the company's services. Do not assume every service asks the same questions.
             To book, first get an estimate, call GetAvailableSlots, and let the customer choose a returned time.
             Clarify ambiguous dates; use the company's timezone and say dates explicitly.

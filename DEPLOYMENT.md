@@ -61,7 +61,9 @@ illustrated marks; other names use a typographic initial.
 
 ## Deploy from GitHub Actions
 
-On pushes to `main`, GitHub Actions runs the backend tests and frontend checks. If they pass, it copies the application source, `compose.yaml`, and `Caddyfile` to EC2 over SSH. Docker builds the API and web images on EC2, then Compose restarts the services. This deployment does not use ECR, AWS credentials, or an AWS OIDC role.
+On pushes to `main`, GitHub Actions runs backend tests, frontend checks, and the agent regression evaluation. The evaluation also runs on pull requests from this repository; forked pull requests skip the secret-backed evaluation. If checks pass on `main`, it copies the application source, `compose.yaml`, and `Caddyfile` to EC2 over SSH. Docker builds the API and web images on EC2, then Compose restarts the services. This deployment does not use ECR, AWS credentials, or an AWS OIDC role.
+
+The checked-in `EvaluationCases.json` is the source for the `booking-concierge-regression` Langfuse dataset. Each evaluation run syncs its stable case IDs to the dataset, emits an OpenTelemetry experiment, and submits the local and relevance scores to Langfuse. Set `OPENAI_API_KEY` for the agent evaluator. Langfuse publishing uses the same `LANGFUSE_BASE_URL`, `LANGFUSE_PROJECT_ID` (or `LANGFUSE_PUBLIC_KEY`), and `LANGFUSE_SECRET_KEY` values documented below. Keep evaluation examples synthetic; do not put real customer details in the dataset.
 
 Set these repository Actions secrets:
 
@@ -75,9 +77,9 @@ The workflow passes these GitHub Actions secrets directly to the remote Compose 
 
 Caddy automatically obtains and renews HTTPS certificates once DNS points `bookingconciege.eeny.tech` and `seq.bookingconciege.eeny.tech` to the EC2 public IP and ports 80/443 are reachable. Keep the public IP stable, for example with an Elastic IP.
 
-For a public Seq dashboard, sign in to the isolated `seq-public` instance at `https://seq.<DOMAIN_NAME>`, add only synthetic demo events, and build a dashboard from those events. Create a read-only API key there and use Seq’s dashboard share URL with that key. Anyone with the URL/key can query the underlying instance data, so keep only curated synthetic data in this instance. It does not receive application logs and remains empty until demo content is added.
+For a public Seq dashboard, sign in to the isolated `seq-public` instance at `https://seq.<DOMAIN_NAME>`, add only synthetic demo events, and build a dashboard from those events. Create a read-only API key there and use Seqï¿½s dashboard share URL with that key. Anyone with the URL/key can query the underlying instance data, so keep only curated synthetic data in this instance. It does not receive application logs and remains empty until demo content is added.
 
-For a public Langfuse report, open one sanitized demo trace in the Langfuse project, use the trace’s More actions menu, and choose **Make Public**. This shares the entire selected trace. Keep `LANGFUSE_CAPTURE_CONTENT=false` unless you intentionally want input/output text recorded. Public trace sharing depends on the Langfuse plan and organization settings. The application publishes traces and evaluation scores but does not automatically make traces public.
+For a public Langfuse report, open one sanitized demo trace in the Langfuse project, use the traceï¿½s More actions menu, and choose **Make Public**. This shares the entire selected trace. Keep `LANGFUSE_CAPTURE_CONTENT=false` unless you intentionally want input/output text recorded. Public trace sharing depends on the Langfuse plan and organization settings. The application publishes traces and evaluation scores but does not automatically make traces public.
 
 To send traces and evaluation scores to the US Langfuse project, set these values as GitHub Actions secrets:
 

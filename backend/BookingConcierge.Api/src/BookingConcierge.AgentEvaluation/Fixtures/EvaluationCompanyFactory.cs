@@ -12,7 +12,11 @@ public static class EvaluationCompanyFactory
             "Routine cleaning of main living areas and bedrooms.",
             100m,
             120,
-            [new ServiceQuestion("bedrooms", "How many bedrooms?", "number", true, 1, 8, 15m, [])],
+            [
+                new ServiceQuestion("bedrooms", "How many bedrooms?", "number", true, 1, 8, 15m, []),
+                new ServiceQuestion("condition", "How would you describe the home's condition?", "select", true, null, null, 0,
+                    [new ServiceOption("routine", "Routine upkeep", 0), new ServiceOption("deep", "Deep cleaning", 50m)])
+            ],
             []);
         var hours = Enum.GetValues<DayOfWeek>()
             .Select(day => day is DayOfWeek.Saturday or DayOfWeek.Sunday

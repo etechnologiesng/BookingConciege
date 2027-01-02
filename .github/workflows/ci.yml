@@ -35,6 +35,14 @@ jobs:
 
       - name: Build solution
         run: dotnet build backend/BookingConcierge.Api/BookingConcierge.slnx --configuration Release --no-restore
+      - name: Run agent evaluation and publish Langfuse experiment
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LANGFUSE_BASE_URL: ${{ secrets.LANGFUSE_BASE_URL }}
+          LANGFUSE_PROJECT_ID: ${{ secrets.LANGFUSE_PROJECT_ID || secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+        run: dotnet run --project backend/BookingConcierge.Api/src/BookingConcierge.AgentEvaluation/BookingConcierge.AgentEvaluation.csproj --configuration Release --no-build
 
   frontend:
     name: Frontend check and build

@@ -33,6 +33,55 @@ public static class DatabaseInitializer
                 db.Companies.AddRange(additions);
                 db.SaveChanges();
             }
+
+            // Add new demo questions to existing demo services without replacing
+            // questions, prices, or descriptions that may have been customized.
+            var seededCompanies = DemoCompanySeedData.Create();
+            foreach (var existingCompany in db.Companies.ToList())
+            {
+                var seededCompany = seededCompanies.SingleOrDefault(item =>
+                    item.Name.Equals(existingCompany.Name, StringComparison.OrdinalIgnoreCase));
+                if (seededCompany is null) continue;
+
+                var updatedServices = existingCompany.Services.Select(existingService =>
+                {
+                    var seededService = seededCompany.Services.SingleOrDefault(item =>
+                        item.Name.Equals(existingService.Name, StringComparison.OrdinalIgnoreCase));
+                    if (seededService is null) return existingService;
+
+                    var questionDefinitionChanged = false;
+                    var adjustedExistingQuestions = existingService.Questions.Select(existingQuestion =>
+                    {
+                        var seededQuestion = seededService.Questions.SingleOrDefault(question =>
+                            question.Id.Equals(existingQuestion.Id, StringComparison.OrdinalIgnoreCase));
+                        // Carry the seeded dog-size multiplier into an older demo database
+                        // only when its option pricing still matches the seeded definition.
+                        if (seededQuestion?.AdjustmentMultiplierQuestionId is not null &&
+                            existingQuestion.Type == seededQuestion.Type &&
+                            existingQuestion.Options.SequenceEqual(seededQuestion.Options))
+                        {
+                            questionDefinitionChanged |= existingQuestion.AdjustmentMultiplierQuestionId !=
+                                seededQuestion.AdjustmentMultiplierQuestionId;
+                            return existingQuestion with
+                            {
+                                AdjustmentMultiplierQuestionId = seededQuestion.AdjustmentMultiplierQuestionId
+                            };
+                        }
+                        return existingQuestion;
+                    }).ToArray();
+
+                    var knownIds = adjustedExistingQuestions.Select(question => question.Id)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var missingQuestions = seededService.Questions.Where(question => !knownIds.Contains(question.Id)).ToArray();
+                    if (!questionDefinitionChanged && missingQuestions.Length == 0) return existingService;
+                    return existingService with { Questions = [.. adjustedExistingQuestions, .. missingQuestions] };
+                }).ToArray();
+
+                if (updatedServices.Where((service, index) => !ReferenceEquals(service, existingCompany.Services[index])).Any())
+                    db.Entry(existingCompany).CurrentValues.SetValues(existingCompany with { Services = updatedServices });
+            }
+
+            db.SaveChanges();
         }
     }
 
