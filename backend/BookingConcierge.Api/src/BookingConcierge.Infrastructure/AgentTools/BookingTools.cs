@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 
 using BookingConcierge.Domain;
 using BookingConcierge.Application.Bookings;
@@ -9,10 +10,20 @@ namespace BookingConcierge.Infrastructure.AgentTools;
 
 public sealed class BookingTools(Company company, Conversation conversation, IEstimateService estimates, IBookingService bookings)
 {
-    [Description("Calculate an itemized USD estimate from this company's price list after collecting every required service answer, the customer's name, and email. Pass service answers keyed by each question id. Choose a service id from the company catalog.")]
-    public Estimate CalculateEstimate(Guid serviceId, Dictionary<string, string>? answers, string customerName, string customerEmail)
+    [Description("Calculate an itemized USD estimate from this company's price list after collecting every required service answer, the customer's name, and email. Pass service answers keyed by each question id. Numeric answers may be JSON numbers or strings; select and text answers should be strings. Choose a service id from the company catalog.")]
+    public Estimate CalculateEstimate(Guid serviceId, Dictionary<string, JsonElement>? answers, string customerName, string customerEmail)
     {
-        return estimates.Calculate(company, conversation, serviceId, answers, customerName, customerEmail);
+        var normalizedAnswers = answers?.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value.ValueKind switch
+            {
+                JsonValueKind.String => pair.Value.GetString() ?? string.Empty,
+                JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => pair.Value.GetRawText(),
+                JsonValueKind.Null or JsonValueKind.Undefined => string.Empty,
+                _ => pair.Value.GetRawText()
+            },
+            StringComparer.OrdinalIgnoreCase);
+        return estimates.Calculate(company, conversation, serviceId, normalizedAnswers, customerName, customerEmail);
     }
 
     [Description("After calculating an estimate, get appointment start times that fit the estimated service duration within the company's business hours over the next 14 days. Only offer returned times.")]
