@@ -9,10 +9,10 @@ namespace BookingConcierge.Infrastructure.AgentTools;
 
 public sealed class BookingTools(Company company, Conversation conversation, IEstimateService estimates, IBookingService bookings)
 {
-    [Description("Calculate an itemized USD estimate from this company's price list. Ask the customer for every required question configured for the selected service, then pass answers keyed by each question id. Choose a service id from the company catalog.")]
-    public Estimate CalculateEstimate(Guid serviceId, Dictionary<string, string>? answers)
+    [Description("Calculate an itemized USD estimate from this company's price list after collecting every required service answer, the customer's name, and email. Pass service answers keyed by each question id. Choose a service id from the company catalog.")]
+    public Estimate CalculateEstimate(Guid serviceId, Dictionary<string, string>? answers, string customerName, string customerEmail)
     {
-        return estimates.Calculate(company, conversation, serviceId, answers);
+        return estimates.Calculate(company, conversation, serviceId, answers, customerName, customerEmail);
     }
 
     [Description("After calculating an estimate, get appointment start times that fit the estimated service duration within the company's business hours over the next 14 days. Only offer returned times.")]

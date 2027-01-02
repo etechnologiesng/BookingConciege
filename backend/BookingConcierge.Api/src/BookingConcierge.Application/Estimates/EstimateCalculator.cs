@@ -31,6 +31,6 @@ public static class EstimateCalculator
         }
 
         return new(service.Id, service.Name, new(input.Answers, StringComparer.OrdinalIgnoreCase),
-            items.ToArray(), items.Sum(item => item.Amount));
+            items.ToArray(), items.Sum(item => item.Amount), input.CustomerName.Trim(), input.CustomerEmail.Trim());
     }
 }

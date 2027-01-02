@@ -27,6 +27,10 @@ export function BookingDetails({ company, conversation, busy, loading, onConfirm
         </div>
         {estimate ? <>
           <p className="mt-5 text-lg font-semibold tracking-tight">{estimate.serviceName}</p>
+          {(estimate.customerName || estimate.customerEmail) && <dl className="mt-3 space-y-2 border-b border-line pb-3 text-xs text-muted">
+            {estimate.customerName && <div className="flex justify-between gap-3"><dt>Prepared for</dt><dd className="font-medium text-ink">{estimate.customerName}</dd></div>}
+            {estimate.customerEmail && <div className="flex justify-between gap-3"><dt>Email</dt><dd className="break-all text-right font-medium text-ink">{estimate.customerEmail}</dd></div>}
+          </dl>}
           <dl className="mt-3 space-y-2">{Object.entries(estimate.answers).map(([id, value]) => {
             const question = service?.questions.find(item => item.id === id);
             return <div key={id} className="flex justify-between gap-3 text-xs text-muted"><dt>{question?.prompt ?? id}</dt><dd className="shrink-0 font-medium text-ink">{question?.options.find(option => option.value === value)?.label ?? value}</dd></div>;

@@ -6,13 +6,14 @@ namespace BookingConcierge.Application.Estimates;
 
 public sealed class EstimateService : IEstimateService
 {
-    public Estimate Calculate(Company company, Conversation conversation, Guid serviceId, Dictionary<string, string>? answers)
+    public Estimate Calculate(Company company, Conversation conversation, Guid serviceId, Dictionary<string, string>? answers,
+        string customerName, string customerEmail)
     {
         if (conversation.Booking is not null)
             throw new BookingException("Start a new conversation for another booking.", "already_booked", 409);
 
         var safeAnswers = answers ?? new Dictionary<string, string>();
-        var input = new CalculateEstimateInput(serviceId, safeAnswers);
+        var input = new CalculateEstimateInput(serviceId, safeAnswers, customerName, customerEmail);
         var validation = new CalculateEstimateInputValidator(company).Validate(input);
         if (!validation.IsValid)
             throw BookingException.Validation(validation.Errors

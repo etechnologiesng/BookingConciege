@@ -16,7 +16,7 @@ public sealed class EstimateServiceTests
         conversation.Proposal = new BookingProposal(Guid.CreateVersion7(), "slot", null!);
 
         var estimate = new EstimateService().Calculate(company, conversation, service.Id,
-            new Dictionary<string, string> { ["bedrooms"] = "2", ["condition"] = "deep" });
+            new Dictionary<string, string> { ["bedrooms"] = "2", ["condition"] = "deep" }, CustomerName, CustomerEmail);
 
         Assert.Equal(175m, estimate.Total);
         Assert.Equal(3, estimate.Items.Length);
@@ -36,7 +36,7 @@ public sealed class EstimateServiceTests
 
         var exception = Assert.Throws<BookingException>(() =>
             new EstimateService().Calculate(company, new Conversation(), service.Id,
-                new Dictionary<string, string> { ["other"] = "value" }));
+                new Dictionary<string, string> { ["other"] = "value" }, CustomerName, CustomerEmail));
 
         Assert.Equal("validation_failed", exception.Code);
         Assert.Contains("Answers[bedrooms]", exception.Errors!.Keys);
@@ -51,7 +51,7 @@ public sealed class EstimateServiceTests
         var answers = new Dictionary<string, string> { ["bedrooms"] = "8", ["condition"] = "unknown" };
 
         var exception = Assert.Throws<BookingException>(() =>
-            new EstimateService().Calculate(company, new Conversation(), service.Id, answers));
+            new EstimateService().Calculate(company, new Conversation(), service.Id, answers, CustomerName, CustomerEmail));
 
         Assert.Equal("validation_failed", exception.Code);
         Assert.Contains("Answers[bedrooms]", exception.Errors!.Keys);
@@ -67,18 +67,21 @@ public sealed class EstimateServiceTests
         var estimateService = new EstimateService();
 
         var unknownService = Assert.Throws<BookingException>(() =>
-            estimateService.Calculate(company, new Conversation(), otherCompany.Services[0].Id, new()));
+            estimateService.Calculate(company, new Conversation(), otherCompany.Services[0].Id, new(), CustomerName, CustomerEmail));
         Assert.Equal("validation_failed", unknownService.Code);
 
         var booked = new Conversation { Booking = new Booking(Guid.CreateVersion7(), company.Id,
             Guid.CreateVersion7(), "slot", new Estimate(service.Id, service.Name, new(), [], 100m)) };
         var alreadyBooked = Assert.Throws<BookingException>(() =>
-            estimateService.Calculate(company, booked, service.Id, new()));
+            estimateService.Calculate(company, booked, service.Id, new(), CustomerName, CustomerEmail));
         Assert.Equal("already_booked", alreadyBooked.Code);
     }
 
     private static Company CreateCompany(Service service) =>
         new(Guid.CreateVersion7(), "Test Company", "Tagline", "Description", "Area", "UTC", [], [], [service]);
+
+    private const string CustomerName = "Alex Customer";
+    private const string CustomerEmail = "alex@example.com";
 
     private static Service CreateService() => new(Guid.CreateVersion7(), "Cleaning", "Home cleaning", 100m, 60,
         [new("bedrooms", "Bedrooms", "number", true, 1m, 5m, 25m, []),

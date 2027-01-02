@@ -13,6 +13,9 @@ internal static class EstimatePdf
             companyName,
             "Service estimate",
             "",
+            $"Prepared for: {estimate.CustomerName ?? "Customer"}",
+            estimate.CustomerEmail is null ? "" : $"Email: {estimate.CustomerEmail}",
+            "",
             $"Service: {estimate.ServiceName}",
             ""
         };

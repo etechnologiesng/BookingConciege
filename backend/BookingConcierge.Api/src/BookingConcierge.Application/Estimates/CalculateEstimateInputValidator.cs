@@ -13,6 +13,15 @@ public sealed class CalculateEstimateInputValidator : AbstractValidator<Calculat
             .Must(serviceId => company.Services.Any(service => service.Id == serviceId))
             .WithMessage("Choose a service offered by this company.");
 
+        RuleFor(input => input.CustomerName)
+            .NotEmpty()
+            .MaximumLength(200);
+
+        RuleFor(input => input.CustomerEmail)
+            .NotEmpty()
+            .EmailAddress()
+            .MaximumLength(320);
+
         RuleFor(input => input.Answers)
             .NotNull()
             .Custom((answers, context) =>

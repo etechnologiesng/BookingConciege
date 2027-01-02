@@ -16,7 +16,7 @@ export type Company = {
 };
 export type Estimate = {
   serviceId: string; serviceName: string; answers: Record<string, string>;
-  items: { label: string; amount: number }[]; total: number;
+  items: { label: string; amount: number }[]; total: number; customerName: string | null; customerEmail: string | null;
 };
 export type Proposal = { id: string; slot: string; estimate: Estimate };
 export type Booking = { id: string; companyId: string; conversationId: string; slot: string; estimate: Estimate };
