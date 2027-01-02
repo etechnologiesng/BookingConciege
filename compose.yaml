@@ -10,7 +10,7 @@ services:
       AllowedHosts: "api;localhost;127.0.0.1"
       Demo__DatabasePath: /data/demo.db
       OpenAI__ApiKey: ${OPENAI_API_KEY:-}
-      Telemetry__Langfuse__BaseUrl: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+      Telemetry__Langfuse__BaseUrl: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
       Telemetry__Langfuse__ProjectId: ${LANGFUSE_PROJECT_ID:-}
       Telemetry__Langfuse__SecretKey: ${LANGFUSE_SECRET_KEY:-}
       Telemetry__Langfuse__CaptureContent: ${LANGFUSE_CAPTURE_CONTENT:-false}

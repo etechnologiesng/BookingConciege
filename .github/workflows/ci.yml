@@ -82,10 +82,21 @@ jobs:
 
       - name: Build and restart services on EC2
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          DOMAIN_NAME: ${{ secrets.DOMAIN_NAME }}
+          ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
+          SEQ_ADMIN_PASSWORD: ${{ secrets.SEQ_ADMIN_PASSWORD }}
+          SEQ_PUBLIC_ADMIN_PASSWORD: ${{ secrets.SEQ_PUBLIC_ADMIN_PASSWORD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LANGFUSE_BASE_URL: ${{ secrets.LANGFUSE_BASE_URL }}
+          LANGFUSE_PROJECT_ID: ${{ secrets.LANGFUSE_PROJECT_ID || secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_CAPTURE_CONTENT: ${{ secrets.LANGFUSE_CAPTURE_CONTENT }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          envs: DOMAIN_NAME,ACME_EMAIL,SEQ_ADMIN_PASSWORD,SEQ_PUBLIC_ADMIN_PASSWORD,OPENAI_API_KEY,LANGFUSE_BASE_URL,LANGFUSE_PROJECT_ID,LANGFUSE_SECRET_KEY,LANGFUSE_CAPTURE_CONTENT
           script: |
             set -eu
             cd ~/booking-concierge

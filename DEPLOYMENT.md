@@ -71,7 +71,7 @@ Set these repository Actions secrets:
 
 Install Docker Engine and the Compose plugin on EC2. Allow inbound SSH from the GitHub runner or use a self-hosted runner with a fixed IP allowed by the instance security group. Allow inbound TCP ports 80 and 443 for Caddy. The instance also needs outbound internet access to download Docker base images and NuGet/npm packages during builds.
 
-Before the first deployment, create `~/booking-concierge/.env` on EC2 from `.env.example`. Set `DOMAIN_NAME=bookingconciege.eeny.tech` and `ACME_EMAIL` to an address for certificate notices. Set strong, different `SEQ_ADMIN_PASSWORD` and `SEQ_PUBLIC_ADMIN_PASSWORD` values, and set `OPENAI_API_KEY` if AI chat should be enabled. Keep this file on EC2; do not commit it or store it as a GitHub secret. The workflow copies files into this directory but leaves `.env` in place.
+The workflow passes these GitHub Actions secrets directly to the remote Compose process; it does not write them to disk on EC2. Keep the secret values in GitHub Actions Secrets. For manual deployment, use a private `.env` on EC2 and do not commit it.
 
 Caddy automatically obtains and renews HTTPS certificates once DNS points `bookingconciege.eeny.tech` and `seq.bookingconciege.eeny.tech` to the EC2 public IP and ports 80/443 are reachable. Keep the public IP stable, for example with an Elastic IP.
 
@@ -79,7 +79,7 @@ For a public Seq dashboard, sign in to the isolated `seq-public` instance at `ht
 
 For a public Langfuse report, open one sanitized demo trace in the Langfuse project, use the trace’s More actions menu, and choose **Make Public**. This shares the entire selected trace. Keep `LANGFUSE_CAPTURE_CONTENT=false` unless you intentionally want input/output text recorded. Public trace sharing depends on the Langfuse plan and organization settings. The application publishes traces and evaluation scores but does not automatically make traces public.
 
-To send traces and evaluation scores to the US Langfuse project, set these values in the EC2 `.env`:
+To send traces and evaluation scores to the US Langfuse project, set these values as GitHub Actions secrets:
 
 - `LANGFUSE_BASE_URL=https://us.cloud.langfuse.com`
 - `LANGFUSE_PROJECT_ID`: the value labelled `LANGFUSE_PUBLIC_KEY` in Langfuse.
