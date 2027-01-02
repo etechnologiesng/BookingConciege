@@ -32,7 +32,7 @@ public sealed class AgentEvaluationRunner(
             cancellationToken.ThrowIfCancellationRequested();
             var company = companyFactory();
             var conversation = new Conversation { CompanyId = company.Id };
-            AIAgent agent = agentFactory.CreateAgent(company, conversation);
+            AIAgent agent = agentFactory.CreateAgent(company, conversation, testCase.Query);
             var expectedOutput = JsonSerializer.Serialize(new { behavior = testCase.ExpectedOutput });
             var itemId = $"booking-concierge-{testCase.Name}";
             string? traceId;

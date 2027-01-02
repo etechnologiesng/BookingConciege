@@ -37,7 +37,7 @@ public sealed class BookingAgent(
         try
         {
             var model = configuration["OpenAI:Model"] ?? "gpt-4o-mini";
-            var agent = CreateAgent(company, conversation);
+            var agent = CreateAgent(company, conversation, message);
             List<ChatMessage> history = conversation.Messages
                 .Select(m => new ChatMessage(m.Role == "user" ? ChatRole.User : ChatRole.Assistant, m.Text)).ToList();
             history.Add(new(ChatRole.User, message));
@@ -93,13 +93,16 @@ public sealed class BookingAgent(
         }
     }
 
-    public AIAgent CreateAgent(Company company, Conversation conversation)
+    public AIAgent CreateAgent(Company company, Conversation conversation, string? currentMessage = null)
     {
         var key = configuration["OpenAI:ApiKey"];
         if (string.IsNullOrWhiteSpace(key))
             throw new BookingException("OpenAI is not configured. Set OpenAI:ApiKey using .NET user-secrets, then restart the API.", "ai_not_configured", 503);
 
         var tools = new BookingTools(company, conversation, estimateService, bookingService);
+        var customerEmailIsKnown = !string.IsNullOrWhiteSpace(conversation.Estimate?.CustomerEmail) ||
+            conversation.Messages.Any(item => item.Role == "user" && ContainsEmailAddress(item.Text)) ||
+            ContainsEmailAddress(currentMessage ?? string.Empty);
         var instructions = $"""
             You are the friendly booking concierge for {company.Name}, a fictional service company.
             This is a demo. Never request payment, phone number, or a real address. You may ask for the customer's name and email to prepare an estimate.
@@ -112,7 +115,7 @@ public sealed class BookingAgent(
             Answer questions about services, policies, and business hours using only the supplied company data. Do not invent details. If the information is not listed, say the company has not specified it in this chat. State business hours in the company's local timezone. Business hours do not guarantee an appointment slot; check GetAvailableSlots before offering a time.
             Ask exactly ONE question per response while collecting estimate details. Never combine two questions in one message. Ask one unanswered required question from the selected service, wait for the customer's reply, then ask the next one. If a reply answers multiple questions, retain all answers and ask only the next unanswered question.
             Use question ids as keys in CalculateEstimate's answers object. For select questions, map an unambiguous natural-language answer to its configured option value; do not ask the customer to repeat a clear answer just because they used different wording. Ask them to choose from the configured options only when their answer is ambiguous. For number questions, stay within the configured range.
-            After all required service questions are answered, collect any missing contact details: ask for the customer's name in one response, then their email address in a separate response. Do not request both together, and do not ask again for a detail the customer already provided. Only then call CalculateEstimate with all service answers, customer name, and customer email.
+            After all required service questions are answered, collect any missing contact details: ask for the customer's name in one response, then their email address in a separate response. Do not request both together, and do not ask again for a detail the customer already provided. CalculateEstimate is available only after the customer has provided a valid email address. Only then call it with all service answers, customer name, and customer email.
             You MUST call CalculateEstimate for every new or changed estimate; never invent or calculate prices yourself.
             Estimate prices are calculated from the service base price plus configured numeric rates and selected option adjustments. A numeric question can exclude included units; a selected option may multiply its adjustment by another answer such as the number of dogs. Explain the returned itemized estimate using those customer answers.
             Reuse known customer contact details from the existing estimate and conversation history when preparing another estimate in this conversation. Known customer name: {conversation.Estimate?.CustomerName ?? "not provided"}. Known customer email: {conversation.Estimate?.CustomerEmail ?? "not provided"}. Do not ask the customer to repeat either value unless they correct it or explicitly request different contact details.
@@ -127,14 +130,19 @@ public sealed class BookingAgent(
             Confirmed demo booking: {JsonSerializer.Serialize(conversation.Booking)}
             """;
         var model = configuration["OpenAI:Model"] ?? "gpt-4o-mini";
+        var availableTools = new List<AITool>();
+        if (customerEmailIsKnown)
+            availableTools.Add(AIFunctionFactory.Create(tools.CalculateEstimate));
+        availableTools.Add(AIFunctionFactory.Create(tools.GetAvailableSlots));
+        availableTools.Add(AIFunctionFactory.Create(tools.RequestBookingConfirmation));
         return new OpenAIClient(key)
             .GetChatClient(model)
             .AsIChatClient()
-            .AsAIAgent(name: "BookingConcierge", instructions: instructions, tools:
-            [
-                AIFunctionFactory.Create(tools.CalculateEstimate),
-                AIFunctionFactory.Create(tools.GetAvailableSlots),
-                AIFunctionFactory.Create(tools.RequestBookingConfirmation)
-            ]);
+            .AsAIAgent(name: "BookingConcierge", instructions: instructions, tools: availableTools);
     }
+
+    private static bool ContainsEmailAddress(string text) =>
+        System.Text.RegularExpressions.Regex.IsMatch(text,
+            @"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 }
