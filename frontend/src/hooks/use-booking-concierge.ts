@@ -73,6 +73,21 @@ export function useBookingConcierge() {
         data: { text },
         headers: { "X-Conversation-Token": localStorage.getItem(`concierge:${companyId}:access-token`) ?? "" },
       }),
+    onMutate: async ({ id, text }) => {
+      await queryClient.cancelQueries({ queryKey: conversationKey });
+      const previousConversation = queryClient.getQueryData<Conversation>(conversationKey);
+      if (previousConversation?.id === id) {
+        queryClient.setQueryData<Conversation>(conversationKey, {
+          ...previousConversation,
+          messages: [...previousConversation.messages, { role: "user", text }],
+        });
+      }
+      return { previousConversation };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousConversation)
+        queryClient.setQueryData(conversationKey, context.previousConversation);
+    },
     onSuccess: next => {
       queryClient.setQueryData(conversationKey, next);
       setDraft("");
